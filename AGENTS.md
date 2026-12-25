@@ -28,3 +28,14 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+## AKHIL VERSE architecture
+- Use TanStack file routes and a shared platform provider; separate game controllers from platform rewards to keep sessions isolated.
+- Cloud Auth owns real accounts; persist player records in Cloud and never import demo passwords.
+- Database RPCs own atomic rewards and role enforcement; validate writes in server functions and never trust browser XP or roles.
+- Browser-played scores are bounded but not cheat-verified; label them honestly.
+- Keep game rule helpers in src/lib/verse and their tests in src/test so scoring and puzzle transfers are independently verifiable.
+- External hosting retains the project's managed OAuth broker through a fixed-host redirect entry and a public callback; do not replace the Cloud provider or add static SPA fallbacks, because TanStack Start serves pages and server functions.
+- Arcade games are engines in src/components/verse/arcade (one file per game) behind the shared canvas wrapper arcade.tsx; they step at a fixed 1/120 s so physics is frame-rate independent.
+- Random game content (Gravity Flip chunks, Color Chaos puzzles, detective cases) is generated in src/lib/verse by seeded pure functions that validate fairness/solvability before use; keep a test in src/test for each generator.
+- Puzzle games live in src/components/verse/puzzles (one file plus stylesheet per game); game-only styles stay out of src/styles.css so the platform look is untouched.
+- Game artwork is stored as CDN asset pointers under src/assets, never as binaries in the repo.

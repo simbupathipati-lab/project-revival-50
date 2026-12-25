@@ -14,4 +14,12 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it.each(['/login', '/profile', '/auth/callback', '/~oauth/initiate', '/games/gravity'])(
+    'resolves direct access to %s', (path) => {
+      const router = createRouter({routeTree, context: {queryClient: new QueryClient()}});
+      const matches = router.matchRoutes(path);
+      expect(matches.at(-1)?.routeId).toBe(path === '/games/gravity' ? '/games/$gameId' : path === '/profile' ? '/_authenticated/profile' : path);
+    },
+  );
 });

@@ -1,0 +1,89 @@
+/* Detective Case Files: scenes, evidence viewer, suspects, board and timeline */
+.detective-room .case-tabs{margin-bottom:12px;border-bottom:1px solid #3a3226;padding-bottom:10px}
+.detective-room .case-tabs button{font-size:11px;padding:10px 14px}
+.detective-room .case-tabs button.active{color:#f2cf8f;border-color:#6b5532;background:#2c2418}
+.detective-room .stage-note{font-size:11px;color:#9a8a6c;margin:10px 0;line-height:1.7}
+.detective-room .case-fade{animation:case-fade .35s ease-out}
+.case-scene{position:relative;margin-top:14px;aspect-ratio:3/2;border-radius:10px;border:1px solid #544634;background-size:cover;background-position:center;overflow:hidden;box-shadow:inset 0 0 90px #000c;--mx:50%;--my:55%}
+.scene-torch{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle 240px at var(--mx) var(--my),#ffe9b414,#05070c8c 85%);transition:background .1s}
+.scene-caption{position:absolute;left:12px;top:10px;font-size:10.5px;letter-spacing:1.5px;color:#e6d3a8;background:#0b0e16cc;padding:6px 10px;border-radius:4px;text-transform:uppercase}
+.evidence-marker{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:7px;padding:0;background:none;border:0;color:#fff}
+.evidence-marker b{width:34px;height:34px;display:grid;place-items:center;background:#f2c94c;color:#1b1608;font-size:14px;clip-path:polygon(50% 0,100% 100%,0 100%);padding-top:10px;filter:drop-shadow(0 4px 6px #000a);animation:marker-pulse 1.8s ease-in-out infinite}
+.evidence-marker span{font-size:10.5px;background:#0b0e16dd;border:1px solid #6b5532;padding:5px 8px;border-radius:4px;white-space:nowrap;opacity:0;transform:translateX(-4px);transition:opacity .2s,transform .2s}
+.evidence-marker:hover span,.evidence-marker:focus-visible span,.evidence-marker.open span{opacity:1;transform:none}
+.evidence-marker.examined b{background:#69c9a6;animation:none}
+.evidence-viewer{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin-top:14px;padding:14px;border:1px solid #544634;border-radius:10px;background:linear-gradient(135deg,#231d16,#161a24);animation:case-fade .3s ease-out}
+.ev-visual{position:relative;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:#0b0e16}
+.ev-notes small{font-size:10.5px;letter-spacing:1px;color:#b89a62;text-transform:uppercase}
+.ev-notes strong{display:block;font-size:15px;margin:8px 0;color:#f0e2c4}
+.ev-notes p{font-size:11px;line-height:1.8;color:#b6bfd0}
+.zoom-control{display:flex;align-items:center;gap:10px;font-size:11px;color:#b89a62;margin-top:14px}
+.zoom-control input{flex:1;accent-color:#f2c94c}
+.photo .photo-print{position:absolute;inset:8px;background:#f4efe2;padding:8px 8px 28px;transform:rotate(-1.2deg);box-shadow:0 8px 20px #0009}
+.photo .photo-image{width:100%;height:100%;background-repeat:no-repeat;transition:background-size .35s ease-out;filter:contrast(1.1) brightness(1.5)}
+.photo .photo-tag{position:absolute;left:10px;bottom:7px;font:600 10px 'Courier New',monospace;color:#2a2418}
+.photo .photo-scale{position:absolute;right:10px;bottom:10px;width:60px;height:6px;background:repeating-linear-gradient(90deg,#1b1608 0 6px,#f2c94c 6px 12px)}
+.paper{display:grid;place-items:center;background:#1a1712}
+.paper-sheet{position:relative;width:86%;max-height:92%;overflow:auto;background:linear-gradient(#f3ecd9,#e6dcc3);color:#2a2418;padding:14px 16px;font-family:'Courier New',monospace;transform:rotate(.8deg) scale(calc(.85 + var(--zoom,1) * .07));transition:transform .3s;box-shadow:0 8px 20px #0009}
+.paper-sheet small{font-size:10px;letter-spacing:1.5px;border-bottom:1px solid #2a241866;display:block;padding-bottom:6px}
+.paper-sheet p{font-size:11px;line-height:1.7;margin:10px 0;color:#2a2418}
+.paper-foot{display:flex;justify-content:space-between;align-items:end;font-size:10px}.paper-foot svg{width:70px}
+.paper-stamp{position:absolute;right:10px;top:26px;font-size:11px;color:#b3312c;border:2px solid #b3312c;padding:2px 6px;transform:rotate(12deg);opacity:.75}
+.cctv-feed{position:absolute;inset:0;background-size:cover;background-position:center;filter:grayscale(1) sepia(1) hue-rotate(70deg) saturate(2.2) brightness(.8) contrast(1.3);animation:cctv-jitter 3s steps(1) infinite}
+.cctv-lines{position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 2px,#0006 2px 3px);pointer-events:none}
+.cctv-figure{position:absolute;bottom:8%;height:44%;fill:#03140c;opacity:.92;animation:cctv-walk 5s linear infinite;filter:blur(.6px)}
+.cctv-rec,.cctv-cam,.cctv-time{position:absolute;font:700 10px 'Courier New',monospace;color:#d6ffe6;text-shadow:0 0 4px #000}
+.cctv-rec{left:10px;top:9px;display:flex;align-items:center;gap:5px}.cctv-rec i{width:8px;height:8px;border-radius:50%;background:#ff4b4b;animation:blink 1s steps(2) infinite}
+.cctv-cam{right:10px;top:9px}.cctv-time{left:10px;bottom:9px}.cctv-time em{font-style:normal;animation:blink 1s steps(2) infinite}
+.interview{display:grid;grid-template-columns:42% 1fr;background:#12151e}
+.interview img,.interview-anon{width:100%;height:100%;object-fit:cover;display:grid;place-items:center;font-size:44px;background:#1c2130}
+.interview-side{padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.interview-side p{font-size:11px;line-height:1.7;color:#d9e2f2;font-style:italic}
+.wave{display:flex;align-items:center;gap:2px;height:30px}.wave i{flex:1;background:#f2c94c;border-radius:2px;height:20%;animation:wave .6s ease-in-out infinite alternate}
+.caret{display:inline-block;width:6px;height:11px;background:#f2c94c;margin-left:2px;animation:blink .8s steps(2) infinite}
+.hidden-spot{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;background:#0b0e16ee;border:1px solid #f2c94c;color:#f7e3a6;border-radius:20px;padding:7px 12px;font-size:11px;animation:case-fade .4s ease-out;z-index:2}
+.hidden-spot i{width:10px;height:10px;border-radius:50%;background:#f2c94c;box-shadow:0 0 0 0 #f2c94c88;animation:spot 1.2s ease-out infinite}
+.suspect-grid{display:grid;gap:12px;margin-top:14px}
+.suspect-card{display:grid;grid-template-columns:92px 1fr;gap:14px;padding:12px;border:1px solid #383947;background:#151b28;border-radius:9px;position:relative;transition:border-color .2s,opacity .3s}
+.suspect-card img{width:92px;height:92px;object-fit:cover;border-radius:7px;border:1px solid #544634}
+.suspect-card strong{font-size:12px;color:#e3d6b8}.suspect-card p{font-size:10.5px;line-height:1.7;color:#97a2b8;margin-top:6px}
+.suspect-card.selected{border-color:#bc995d;background:#2a2624}.suspect-card.eliminated{opacity:.62}.suspect-card.eliminated img{filter:grayscale(1)}
+.suspect-card .follow-up{color:#f0b56a}
+.suspect-card .stamp{position:absolute;right:12px;top:12px;font-size:10.5px;letter-spacing:1px;color:#6fd4ad;border:1.5px solid #6fd4ad;padding:2px 6px;transform:rotate(6deg);border-radius:3px}
+.suspect-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.challenge{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}.challenge small{width:100%;font-size:10.5px;color:#b89a62}
+.challenge button{font-size:11px;background:#231d16;border:1px solid #544634;border-radius:14px;padding:6px 10px}
+.board-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11px;color:#9a8a6c;margin:14px 0 10px}
+.board-tools button{font-size:11px;border:1px solid #544634;background:#1b1712;border-radius:14px;padding:6px 12px}
+.board-tools button.active.red{border-color:#e0626f;color:#ffb3bb;background:#3a1a20}.board-tools button.active.green{border-color:#6fd4ad;color:#bff3df;background:#143328}
+.case-board{position:relative;height:440px;border-radius:10px;border:8px solid #3a2a1a;background:radial-gradient(circle at 30% 20%,#8a6a45,#6b4f33 60%,#553d27);box-shadow:inset 0 0 60px #0008;overflow:hidden}
+.case-board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.thread{stroke-width:2.2;stroke-linecap:round;animation:thread .5s ease-out}.thread.red{stroke:#e0424f}.thread.green{stroke:#58d1a0}.thread.amber{stroke:#f2c94c;stroke-dasharray:6 5}
+.board-suspect,.board-card{position:absolute;transform:translate(-50%,-50%);border:0;color:#2a2418}
+.board-suspect{background:#f4efe2;padding:5px 5px 4px;width:min(17%,86px);box-shadow:0 5px 10px #0007;display:flex;flex-direction:column;gap:3px;transition:transform .2s}
+.board-suspect:nth-of-type(odd){rotate:-2deg}.board-suspect:nth-of-type(even){rotate:2deg}
+.board-suspect:hover{transform:translate(-50%,-52%) scale(1.05)}
+.board-suspect img{width:100%;aspect-ratio:1;object-fit:cover}.board-suspect span{font:700 9px 'Courier New',monospace;text-align:center}
+.board-suspect.eliminated img{filter:grayscale(1) brightness(.7)}.board-suspect.eliminated::after{content:'✕';position:absolute;inset:0;display:grid;place-items:center;font-size:34px;color:#58d1a0}
+.board-card{background:#fff8dc;font-size:10.5px;line-height:1.4;padding:9px 6px 6px;width:22%;min-height:40px;box-shadow:0 4px 8px #0006;text-align:center}
+.board-card i{position:absolute;left:50%;top:-4px;width:9px;height:9px;border-radius:50%;background:#c0392b;transform:translateX(-50%);box-shadow:0 2px 3px #0006}
+.board-card.pinned{outline:2px solid #f2c94c;background:#fff1b8;z-index:2}
+.case-timeline{list-style:none;margin:16px 0 0;padding:0 0 0 14px;border-left:2px solid #544634}
+.case-timeline li{position:relative;display:grid;grid-template-columns:54px 1fr;gap:12px;padding:0 0 18px 14px}
+.case-timeline li::before{content:'';position:absolute;left:-21px;top:3px;width:10px;height:10px;border-radius:50%;background:#b89a62;border:2px solid #17130d}
+.case-timeline li.crime::before{background:#e0424f;box-shadow:0 0 10px #e0424f}
+.case-timeline time{font:700 12px 'Courier New',monospace;color:#f2cf8f}.case-timeline strong{font-size:11px;color:#e3d6b8}.case-timeline p{font-size:11px;line-height:1.7;color:#97a2b8;margin-top:4px}
+.case-timeline li.crime strong{color:#ff9aa3}
+.detective-room .evidence-notebook label{display:block;margin-top:12px}
+.detective-room .solved-portrait{width:120px;height:120px;border-radius:50%;object-fit:cover;border:3px solid #f2c94c;box-shadow:0 0 40px #f2c94c44;animation:case-fade .6s ease-out}
+.detective-room .confession{font-style:italic;color:#f0b56a;max-width:560px}
+@keyframes case-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes marker-pulse{50%{transform:translateY(-4px)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes wave{to{height:100%}}
+@keyframes spot{to{box-shadow:0 0 0 12px #f2c94c00}}
+@keyframes thread{from{opacity:0}to{opacity:1}}
+@keyframes cctv-walk{0%{left:-12%}100%{left:104%}}
+@keyframes cctv-jitter{0%,100%{transform:none}48%{transform:translateX(1px)}50%{transform:translate(-2px,1px)}52%{transform:none}}
+@media(max-width:700px){.evidence-viewer{grid-template-columns:1fr}.evidence-marker span{display:none}.evidence-marker.open span{display:block}.suspect-card{grid-template-columns:70px 1fr}.suspect-card img{width:70px;height:70px}.case-board{height:400px}.board-card{font-size:10px;width:23%}.detective-room .case-tabs button{padding:8px 9px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){.evidence-marker b,.cctv-figure,.cctv-feed,.wave i,.detective-room .case-fade{animation:none}}

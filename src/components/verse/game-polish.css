@@ -1,0 +1,31 @@
+/* Game-only polish; platform styles remain untouched. */
+.color-room .tube-liquid i{border-radius:40% 40% 0 0 / 5% 5% 0 0;animation:liquid-settle .45s ease-out;background-image:linear-gradient(90deg,#ffffff22,transparent 45%,#00000018)!important}
+.color-room .tube-button.selected{transform:translateY(-15px) rotate(-9deg);transform-origin:50% 85%}
+.color-room .tube-button.complete .tube{box-shadow:0 0 18px #74dcb733}
+.detective-room .scene-objects button>span svg{width:100%;max-width:105px;height:70px;filter:drop-shadow(0 5px 5px #0005)}
+.detective-room .scene-objects button{transition:transform .2s,border-color .2s}
+.detective-room .scene-objects button:active{transform:scale(.97)}
+.detective-room .evidence-notebook>div{animation:clue-reveal .3s ease-out}
+.shadow-room .silhouette{background:radial-gradient(ellipse at 40% 35%,#c3d0e9,#788bae 42%,#17263f 72%);box-shadow:0 0 65px #829bd52a,inset 0 0 35px #02081499}
+.shadow-room .silhouette svg{animation:clue-reveal .5s ease-out;filter:drop-shadow(9px 12px 6px #05091477)}
+.shadow-room .shadow-feedback{animation:clue-reveal .3s ease-out}
+@keyframes liquid-settle{0%{transform:translateY(5px) skewY(3deg)}60%{transform:translateY(-2px) skewY(-1deg)}100%{transform:none}}
+@keyframes clue-reveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.color-room .tube-liquid i,.detective-room .evidence-notebook>div,.shadow-room .silhouette svg,.shadow-room .shadow-feedback{animation:none}}
+/* Color Chaos: glass tubes and pouring */
+.color-room .tubes{position:relative;gap:30px 26px;padding-top:70px}
+.color-room .tube-button{transform-origin:50% 6%;z-index:1}
+.color-room .tube-button.selected{transform:translateY(-18px)}
+.color-room .tube-glass{display:block;width:60px;height:196px;overflow:visible;color:#8ea6cc;filter:drop-shadow(0 8px 14px #0006)}
+.color-room .tube-button.selected .tube-glass{color:#9fdcff;filter:drop-shadow(0 0 12px #399af866)}
+.color-room .tube-button.hinted .tube-glass{color:#e5c887;filter:drop-shadow(0 0 12px #d2aa5266)}
+.color-room .tube-button.complete .tube-glass{color:#74dcb7;filter:drop-shadow(0 0 12px #74dcb755)}
+.color-room .tube-wave{animation:tube-wave 1.8s linear infinite}
+.color-room .tube-wave.slow{animation-duration:2.9s;animation-direction:reverse}
+.color-room .tube-wave.pouring{animation-duration:.5s}
+.color-room .pour-stream{position:absolute;width:8px;border-radius:4px 4px 2px 2px;z-index:2;pointer-events:none;box-shadow:inset 2px 0 2px #ffffff55,inset -2px 0 2px #0003;animation:pour-wobble .22s ease-in-out infinite alternate}
+@keyframes tube-wave{from{transform:translateX(0)}to{transform:translateX(60px)}}
+@keyframes pour-wobble{from{transform:scaleX(.82)}to{transform:scaleX(1.08)}}
+@media(max-width:700px){.color-room .tubes{gap:24px 14px;padding-top:56px}.color-room .tube-glass{width:44px;height:144px}}
+@media(prefers-reduced-motion:reduce){.color-room .tube-wave,.color-room .pour-stream{animation:none}}
+.color-room .tube-button[style] strong{opacity:0}
