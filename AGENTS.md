@@ -38,4 +38,4 @@ use the editor.
 - Arcade games are engines in src/components/verse/arcade (one file per game) behind the shared canvas wrapper arcade.tsx; they step at a fixed 1/120 s so physics is frame-rate independent.
 - Random game content (Gravity Flip chunks, Color Chaos puzzles, detective cases) is generated in src/lib/verse by seeded pure functions that validate fairness/solvability before use; keep a test in src/test for each generator.
 - Puzzle games live in src/components/verse/puzzles (one file plus stylesheet per game); game-only styles stay out of src/styles.css so the platform look is untouched.
-- Game artwork is stored as CDN asset pointers under src/assets, never as binaries in the repo.
+- Game artwork lives as real files in public/artwork and is referenced by root-relative /artwork/... paths, so it loads on any host (Vercel included); do not use Lovable CDN asset pointers (/__l5e/ URLs only resolve on Lovable hosting).

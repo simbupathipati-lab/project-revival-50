@@ -1,29 +1,29 @@
-// Detective artwork: scene backdrops and suspect portraits, served from the asset CDN.
-import pArchivist from '@/assets/detective/p-archivist.asset.json';
-import pAssistant from '@/assets/detective/p-assistant.asset.json';
-import pCaretaker from '@/assets/detective/p-caretaker.asset.json';
-import pCleaner from '@/assets/detective/p-cleaner.asset.json';
-import pCourier from '@/assets/detective/p-courier.asset.json';
-import pDriver from '@/assets/detective/p-driver.asset.json';
-import pGuard from '@/assets/detective/p-guard.asset.json';
-import pInspector from '@/assets/detective/p-inspector.asset.json';
-import pProfessor from '@/assets/detective/p-professor.asset.json';
-import pPromoter from '@/assets/detective/p-promoter.asset.json';
-import pSinger from '@/assets/detective/p-singer.asset.json';
-import pTechnician from '@/assets/detective/p-technician.asset.json';
-import sceneArchive from '@/assets/detective/scene-archive.asset.json';
-import sceneCorridor from '@/assets/detective/scene-corridor.asset.json';
-import sceneGallery from '@/assets/detective/scene-gallery.asset.json';
-import sceneHarbour from '@/assets/detective/scene-harbour.asset.json';
-import sceneHotel from '@/assets/detective/scene-hotel.asset.json';
-import sceneLab from '@/assets/detective/scene-lab.asset.json';
-import sceneLoading from '@/assets/detective/scene-loading.asset.json';
-import sceneMuseum from '@/assets/detective/scene-museum.asset.json';
-import sceneObservatory from '@/assets/detective/scene-observatory.asset.json';
-import sceneSecurity from '@/assets/detective/scene-security.asset.json';
-import sceneTheatre from '@/assets/detective/scene-theatre.asset.json';
-import sceneVault from '@/assets/detective/scene-vault.asset.json';
-import sceneWorkshop from '@/assets/detective/scene-workshop.asset.json';
+// Detective artwork: scene backdrops and suspect portraits, served from public/artwork so they load on any host.
+const pArchivist={url:'/artwork/detective/akhil-case-p-archivist.jpg'};
+const pAssistant={url:'/artwork/detective/akhil-case-p-assistant.jpg'};
+const pCaretaker={url:'/artwork/detective/akhil-case-p-caretaker.jpg'};
+const pCleaner={url:'/artwork/detective/akhil-case-p-cleaner.jpg'};
+const pCourier={url:'/artwork/detective/akhil-case-p-courier.jpg'};
+const pDriver={url:'/artwork/detective/akhil-case-p-driver.jpg'};
+const pGuard={url:'/artwork/detective/akhil-case-p-guard.jpg'};
+const pInspector={url:'/artwork/detective/akhil-case-p-inspector.jpg'};
+const pProfessor={url:'/artwork/detective/akhil-case-p-professor.jpg'};
+const pPromoter={url:'/artwork/detective/akhil-case-p-promoter.jpg'};
+const pSinger={url:'/artwork/detective/akhil-case-p-singer.jpg'};
+const pTechnician={url:'/artwork/detective/akhil-case-p-technician.jpg'};
+const sceneArchive={url:'/artwork/detective/akhil-case-scene-archive.jpg'};
+const sceneCorridor={url:'/artwork/detective/akhil-case-scene-corridor.jpg'};
+const sceneGallery={url:'/artwork/detective/akhil-case-scene-gallery.jpg'};
+const sceneHarbour={url:'/artwork/detective/akhil-case-scene-harbour.jpg'};
+const sceneHotel={url:'/artwork/detective/akhil-case-scene-hotel.jpg'};
+const sceneLab={url:'/artwork/detective/akhil-case-scene-lab.jpg'};
+const sceneLoading={url:'/artwork/detective/akhil-case-scene-loading.jpg'};
+const sceneMuseum={url:'/artwork/detective/akhil-case-scene-museum.jpg'};
+const sceneObservatory={url:'/artwork/detective/akhil-case-scene-observatory.jpg'};
+const sceneSecurity={url:'/artwork/detective/akhil-case-scene-security.jpg'};
+const sceneTheatre={url:'/artwork/detective/akhil-case-scene-theatre.jpg'};
+const sceneVault={url:'/artwork/detective/akhil-case-scene-vault.jpg'};
+const sceneWorkshop={url:'/artwork/detective/akhil-case-scene-workshop.jpg'};
 export const sceneArt = {
   archive: sceneArchive.url,
   corridor: sceneCorridor.url,

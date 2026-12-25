@@ -1,9 +1,9 @@
-import gravity from '@/assets/gravity.asset.json';
-import detective from '@/assets/detective.asset.json';
-import time from '@/assets/time.asset.json';
-import color from '@/assets/color.asset.json';
-import shadow from '@/assets/shadow.asset.json';
-import survivor from '@/assets/survivor.asset.json';
+const gravity={url:'/artwork/akhil-gravity.png'};
+const detective={url:'/artwork/akhil-detective.png'};
+const time={url:'/artwork/akhil-time.png'};
+const color={url:'/artwork/akhil-color.png'};
+const shadow={url:'/artwork/akhil-shadow.png'};
+const survivor={url:'/artwork/akhil-survivor.png'};
 export const games = [
  {id:'gravity',name:'Gravity Flip',category:'Arcade',color:'#00d9ff',image:gravity.url,tag:'FAN FAVORITE',description:'Defy gravity. Dodge danger. Go further.',detail:'Run through an endless neon tunnel. Switch between floor and ceiling, collect coins and energy, and protect your three lives.',controls:'SPACE / W to flip · A / D to shift · ESC to pause'},
  {id:'detective',name:'Detective Case Files',category:'Mystery',color:'#f2b653',image:detective.url,tag:'STORY DRIVEN',description:'Every clue tells a story. Find the truth.',detail:'Explore original fictional crime scenes, collect evidence and interview suspects. Connect the clues and submit a reasoned accusation.',controls:'Click markers to examine · E next clue · zoom for hidden details · ENTER to confirm · ESC to pause'},
