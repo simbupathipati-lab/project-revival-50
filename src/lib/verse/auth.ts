@@ -40,7 +40,8 @@ export function managedOAuthRedirect(requestUrl: string): Response {
   if (callback.origin !== incoming.origin || callback.pathname !== '/auth/callback' || callback.search || callback.hash) {
     return new Response('Invalid sign-in return address', {status: 400});
   }
-  const target = new URL('https://playverse-akhil.lovable.app/~oauth/initiate');
+  const target = new URL('https://akhilverseee.lovable.app/~oauth/initiate');
+  
   for (const key of ['provider', 'state', 'redirect_uri', 'hd', 'prompt', 'login_hint', 'response_mode']) {
     const value = incoming.searchParams.get(key);
     if (value !== null) target.searchParams.set(key, value);
