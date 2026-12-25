@@ -51,7 +51,8 @@ describe('Managed OAuth on Vercel', () => {
     const response = managedOAuthRedirect(request());
     expect(response.status).toBe(302);
     const target = new URL(response.headers.get('Location') ?? '');
-    expect(target.origin).toBe('https://playverse-akhil.lovable.app');
+    expect(target.origin).toBe('https://akhilverseee.lovable.app');
+    
     expect(target.pathname).toBe('/~oauth/initiate');
     expect(target.searchParams.get('redirect_uri')).toBe('https://play-hariniverse.vercel.app/auth/callback');
     expect(target.searchParams.get('state')).toBe('0123456789abcdef0123456789abcdef');
