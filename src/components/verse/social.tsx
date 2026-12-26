@@ -1,5 +1,4 @@
 import { useState } from 'react';
-const navigate = useNavigate();
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 
@@ -9,11 +8,9 @@ export function SocialButtons({
   onError: (error: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const navigate = useNavigate();
 
   async function signIn() {
     setBusy(true);
-
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'github',
@@ -21,7 +18,6 @@ export function SocialButtons({
           redirectTo: `${window.location.origin}/auth/callback`,
         },
       });
-
       if (error) throw error;
     } catch (e) {
       onError(e instanceof Error ? e.message : 'Unable to sign in. Please retry.');
@@ -31,12 +27,7 @@ export function SocialButtons({
 
   return (
     <div className="social-buttons">
-      <Button
-        type="button"
-        variant="outline"
-        disabled={busy}
-        onClick={signIn}
-      >
+      <Button type="button" variant="outline" disabled={busy} onClick={signIn}>
         Continue with GitHub
       </Button>
     </div>
