@@ -67,7 +67,7 @@ export function Layout({children}: {children: ReactNode}) {
     <nav className="dock" aria-label="Quick navigation">{nav.map(n => { const active = isActive(n.to, pathname); return <Link key={n.to} to={n.to} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}><n.icon size={19}/><span>{n.short}</span></Link>; })}</nav>
     <main id="main" className="verse-main">
       {error && <div role="alert" className="notice">{error}<button className="text-link" onClick={retry}>Retry saving or loading</button></div>}
-      {pending && <p role="status" className="notice saving-note">Launching...</p>}
+      {pending && <p role="status" className="notice saving-note">Saving to Lovable Cloud…</p>}
       {ready && <span data-testid="platform-ready" className="sr-only">Platform ready</span>}
       {state.admin.maintenance && !['/admin', '/login', '/register', '/auth/callback'].includes(pathname)
         ? <div className="empty-state"><Shield size={44}/><h1>Taking a quick pit stop</h1><p>The Verse is in maintenance mode.</p><p>We will be back shortly. Your progress is safe.</p>{state.isAdmin && <Link to="/admin" className="button">Open administration</Link>}</div>
