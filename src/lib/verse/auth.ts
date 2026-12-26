@@ -25,26 +25,3 @@ export async function completeAuthCallback(auth: CallbackAuth, href: string): Pr
   }
   throw new Error('No sign-in session was received. Please try Google login again.');
 }
-
-/** Keep the SDK's managed broker, which exists on Lovable hosting, available on Vercel. */
-export function managedOAuthRedirect(requestUrl: string): Response {
-  const incoming = new URL(requestUrl);
-  const provider = incoming.searchParams.get('provider');
-  const state = incoming.searchParams.get('state');
-  const redirect = incoming.searchParams.get('redirect_uri');
-  if (!['google', 'lovable'].includes(provider ?? '') || !state || !/^[a-zA-Z0-9_-]{16,128}$/.test(state) || !redirect) {
-    return new Response('Invalid sign-in request', {status: 400});
-  }
-  let callback: URL;
-  try { callback = new URL(redirect); } catch { return new Response('Invalid sign-in return address', {status: 400}); }
-  if (callback.origin !== incoming.origin || callback.pathname !== '/auth/callback' || callback.search || callback.hash) {
-    return new Response('Invalid sign-in return address', {status: 400});
-  }
-  const target = new URL('https://akhilverseee.lovable.app/~oauth/initiate');
-  
-  for (const key of ['provider', 'state', 'redirect_uri', 'hd', 'prompt', 'login_hint', 'response_mode']) {
-    const value = incoming.searchParams.get(key);
-    if (value !== null) target.searchParams.set(key, value);
-  }
-  return new Response(null, {status: 302, headers: {Location: target.href, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}});
-}
