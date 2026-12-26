@@ -3,7 +3,7 @@
 import {
   AdditiveBlending, AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture, Color, EdgesGeometry, FogExp2, Group,
   IcosahedronGeometry, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry,
-  PerspectiveCamera, PointLight, Points, Scene, ShaderMaterial, Sprite, SpriteMaterial, TetrahedronGeometry, TorusGeometry,
+  PerspectiveCamera, PointLight, Points, Scene, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, TetrahedronGeometry, TorusGeometry,
   Vector3, WebGLRenderer, type Material, type Object3D,
 } from 'three';
 
@@ -133,17 +133,45 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
     shapes.add(node);
   }
 
-  // The energy core: a faceted heart, a wire shell, gyroscope rings and an orbiting halo of sparks.
+  // The energy core: a plasma orb in a glass shell, metal gyroscope rings with neon strips and an orbiting halo of sparks.
   const core = new Group(); scene.add(core);
-  const heartMaterial = new MeshStandardMaterial({color: '#1c1150', emissive: colors[1], emissiveIntensity: 1.1, metalness: 0.5, roughness: 0.2, flatShading: true});
-  const heart = new Mesh(new IcosahedronGeometry(1, 1), heartMaterial); core.add(heart);
-  // Crisp facet outlines and a small inner crystal keep the heart reading as cut glass rather than a soft blob.
-  heart.add(new LineSegments(new EdgesGeometry(new IcosahedronGeometry(1.012, 1)), new LineBasicMaterial({color: '#e8f6ff', transparent: true, opacity: 0.7, blending: AdditiveBlending, depthWrite: false})));
-  const crystal = new LineSegments(new EdgesGeometry(new OctahedronGeometry(1.28, 0)), new LineBasicMaterial({color: '#ffffff', transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false})); core.add(crystal);
-  const shellMaterial = new LineBasicMaterial({color: colors[0], transparent: true, opacity: 0.6, blending: AdditiveBlending, depthWrite: false});
-  const shell = new LineSegments(new EdgesGeometry(new IcosahedronGeometry(1.6, 1)), shellMaterial); core.add(shell);
-  const ringMaterials = colors.map(c => new MeshBasicMaterial({color: c, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false}));
-  const rings = [2.15, 2.6, 3.05].map((radius, i) => { const ring = new Mesh(new TorusGeometry(radius, 0.014 + i * 0.005, 10, 220), ringMaterials[i] ?? ringMaterials[0]!); ring.rotation.set(1.1 + i * 0.7, i * 0.9, 0); core.add(ring); return ring; });
+  const plasmaUniforms = {uTime: uniforms.uTime, uA: {value: colors[0]}, uB: {value: colors[1]}, uC: {value: colors[2]}, uPower: {value: 1}};
+  const ORB_VERTEX = 'varying vec3 vPos; varying vec3 vN; varying vec3 vView; void main(){ vPos = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vView = -mv.xyz; gl_Position = projectionMatrix * mv; }';
+  // Living plasma: two layers of drifting noise make bright filaments over a deep glow, with a hot rim.
+  const plasmaMaterial = new ShaderMaterial({uniforms: plasmaUniforms, vertexShader: ORB_VERTEX, fragmentShader: /* glsl */ `
+    uniform float uTime; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform float uPower;
+    varying vec3 vPos; varying vec3 vN; varying vec3 vView;
+    float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float noise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+                 mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+    float fbm(vec3 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + vec3(1.7); a *= 0.5; } return v; }
+    void main(){
+      float t = mod(uTime, 600.0) * 0.22;
+      float n = fbm(vPos * 2.1 + vec3(0.0, t, t * 0.6));
+      float m = fbm(vPos * 4.4 - vec3(t * 1.3, 0.0, t) + n * 1.6);
+      float veins = smoothstep(0.5, 0.68, m);
+      float facing = max(dot(normalize(vN), normalize(vView)), 0.0), fres = pow(1.0 - facing, 2.2);
+      vec3 col = mix(uB * 0.3, uA, smoothstep(0.25, 0.75, n)) * (0.3 + n);
+      col += mix(uA, vec3(1.0), 0.3) * veins * 0.95;
+      col += vec3(1.0) * pow(facing, 5.0) * 0.35;
+      col += uC * fres * 1.5 + vec3(1.0) * pow(fres, 4.0) * 0.7;
+      gl_FragColor = vec4(col * uPower, 1.0);
+    }`});
+  const plasma = new Mesh(new SphereGeometry(1.2, 64, 48), plasmaMaterial); core.add(plasma);
+  // A glass containment sphere that only catches light on its rim.
+  const glassMaterial = new ShaderMaterial({uniforms: plasmaUniforms, vertexShader: ORB_VERTEX, transparent: true, depthWrite: false, blending: AdditiveBlending, fragmentShader: 'uniform vec3 uA; uniform vec3 uC; uniform float uPower; varying vec3 vN; varying vec3 vView; void main(){ float f = pow(1.0 - max(dot(normalize(vN), normalize(vView)), 0.0), 3.2); gl_FragColor = vec4(mix(uC, uA, f) * uPower, f * 0.9); }'});
+  core.add(new Mesh(new SphereGeometry(1.5, 48, 32), glassMaterial));
+  // Machined metal gyroscope rings, each carrying two neon light strips.
+  const metal = new MeshStandardMaterial({color: '#2b3160', metalness: 0.85, roughness: 0.3});
+  const ringMaterials = colors.map(c => new MeshBasicMaterial({color: c, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false}));
+  const rings = [1.95, 2.45, 2.95].map((radius, i) => {
+    const ring = new Group(), strip = ringMaterials[i] ?? ringMaterials[0]!;
+    ring.add(new Mesh(new TorusGeometry(radius, 0.06, 14, 180, Math.PI * (1.62 + i * 0.1)), metal));
+    ring.add(new Mesh(new TorusGeometry(radius + 0.068, 0.011, 6, 200), strip), new Mesh(new TorusGeometry(radius - 0.068, 0.011, 6, 200), strip));
+    ring.rotation.set(1.1 + i * 0.7, i * 0.9, 0); core.add(ring); return ring;
+  });
+  const coreLight = new PointLight(colors[1], 45, 16, 1.3); core.add(coreLight);
   const sparkCount = options.tier === 'low' ? 320 : 900, sparkPos = new Float32Array(sparkCount * 3);
   for (let i = 0; i < sparkCount; i++) { const a = rand() * Math.PI * 2, r = 3.5 + (rand() - 0.5) * 1.1 * rand(), h = (rand() - 0.5) * 0.5 * rand(); sparkPos[i * 3] = Math.cos(a) * r; sparkPos[i * 3 + 1] = h; sparkPos[i * 3 + 2] = Math.sin(a) * r; }
   const glow = glowTexture();
@@ -195,9 +223,9 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
     const k = motion ? 1 - Math.exp(-dt * (visible ? 7 : 2.2)) : 1;
     core.position.lerp(coreTarget, k); coreScale += (scaleTarget - coreScale) * k; coreGain += (gainTarget - coreGain) * k;
     core.scale.setScalar(coreScale);
-    heartMaterial.emissiveIntensity = (0.75 + Math.sin(time * 1.6) * 0.25) * (0.2 + coreGain * 0.35);
-    auraMaterial.opacity = (0.26 + Math.sin(time * 1.1) * 0.06) * coreGain;
-    shellMaterial.opacity = 0.3 + 0.6 * coreGain; ringMaterials.forEach(m => { m.opacity = 0.25 + 0.6 * coreGain; });
+    plasmaUniforms.uPower.value = (0.92 + Math.sin(time * 1.6) * 0.08) * (0.35 + coreGain * 0.75);
+    auraMaterial.opacity = (0.42 + Math.sin(time * 1.1) * 0.07) * coreGain;
+    ringMaterials.forEach(m => { m.opacity = 0.3 + 0.65 * coreGain; }); coreLight.intensity = 15 + 35 * coreGain;
     orbitA.intensity = orbitB.intensity = 30 + 70 * coreGain;
   }
 
@@ -222,7 +250,7 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
     }
     cursorLight.position.set(mouse.sx * 14, mouse.sy * 9, 6);
     placeCore(dt);
-    heart.rotation.y += dt * 0.35; heart.rotation.x += dt * 0.12; crystal.rotation.y -= dt * 0.5; crystal.rotation.x += dt * 0.21; shell.rotation.y -= dt * 0.18; shell.rotation.z += dt * 0.07;
+    plasma.rotation.y += dt * 0.2; plasma.rotation.x += dt * 0.07;
     rings.forEach((ring, i) => { ring.rotation.x += dt * (0.22 + i * 0.09); ring.rotation.y += dt * (0.16 - i * 0.05); });
     halo.rotation.y += dt * 0.12; halo.rotation.x = 1.25 + mouse.sy * 0.18; halo.rotation.z = mouse.sx * 0.18;
     orbitA.position.set(Math.cos(time * 0.7) * 4, Math.sin(time * 0.5) * 2.5, Math.sin(time * 0.7) * 4);
@@ -273,7 +301,7 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
       colors = palette(theme).map(c => new Color(c)) as [Color, Color, Color];
       uniforms.uA.value = colors[0]; uniforms.uB.value = colors[1]; uniforms.uC.value = colors[2];
       edgeMaterials.forEach((m, i) => m.color.copy(colors[i] ?? colors[0])); ringMaterials.forEach((m, i) => m.color.copy(colors[i] ?? colors[0]));
-      heartMaterial.emissive.copy(colors[1]); shellMaterial.color.copy(colors[0]); auraMaterial.color.copy(colors[1]);
+      plasmaUniforms.uA.value = colors[0]; plasmaUniforms.uB.value = colors[1]; plasmaUniforms.uC.value = colors[2]; coreLight.color.copy(colors[1]); auraMaterial.color.copy(colors[1]);
       sparkMaterial.uniforms['uColor']!.value = colors[0]; sparkMaterial.uniforms['uColor2']!.value = colors[2];
       cursorLight.color.copy(colors[0]); orbitA.color.copy(colors[0]); orbitB.color.copy(colors[2]);
       if (!motion) request();
