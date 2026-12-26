@@ -11,7 +11,7 @@ export type Tier = 'high' | 'mid' | 'low';
 export type UniverseOptions = {tier: Tier; motion: boolean; theme: string; onLost: () => void};
 export type Universe = {setRoute: (path: string) => void; setQuiet: (quiet: boolean) => void; setTheme: (theme: string) => void; setMotion: (motion: boolean) => void; dispose: () => void};
 
-const BUDGET = {high: {particles: 7000, streaks: 260, shapes: 16, ratio: 1.75}, mid: {particles: 4200, streaks: 150, shapes: 12, ratio: 1.5}, low: {particles: 1700, streaks: 60, shapes: 7, ratio: 1.25}} as const;
+const BUDGET = {high: {particles: 7000, streaks: 260, shapes: 16, ratio: 2}, mid: {particles: 4200, streaks: 150, shapes: 12, ratio: 2}, low: {particles: 1700, streaks: 60, shapes: 7, ratio: 2}} as const;
 const PALETTES: Record<string, [string, string, string]> = {Midnight: ['#22e3ff', '#8b5cf6', '#f25bd0'], Nebula: ['#7dd3fc', '#c084fc', '#fb7185']};
 const palette = (theme: string) => PALETTES[theme] ?? PALETTES['Midnight'] ?? ['#22e3ff', '#8b5cf6', '#f25bd0'];
 
@@ -56,7 +56,7 @@ void main(){
   float a = 1.0;
   #else
   float r = length(gl_PointCoord - 0.5);
-  float a = smoothstep(0.5, 0.0, r); a *= a;
+  float a = smoothstep(0.5, 0.0, r); a = a * a * 0.6 + smoothstep(0.2, 0.05, r) * 0.95;
   #endif
   vec3 col = vMix < 0.5 ? mix(uA, uB, vMix * 2.0) : mix(uB, uC, (vMix - 0.5) * 2.0);
   gl_FragColor = vec4(col, a * vAlpha * uGain);
@@ -71,7 +71,7 @@ function glowTexture() {
 
 export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptions): Universe {
   const budget = BUDGET[options.tier];
-  const renderer = new WebGLRenderer({canvas, antialias: options.tier === 'high', alpha: false, powerPreference: 'high-performance'});
+  const renderer = new WebGLRenderer({canvas, antialias: options.tier !== 'low', alpha: false, powerPreference: 'high-performance'});
   let ratio = Math.min(window.devicePixelRatio || 1, budget.ratio);
   renderer.setPixelRatio(ratio);
   const background = new Color('#04050d');
@@ -117,7 +117,7 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
   // Slowly rotating structures floating at different depths.
   const shapes = new Group(); scene.add(shapes);
   const solid = new MeshStandardMaterial({color: '#141636', metalness: 0.75, roughness: 0.32, flatShading: true, transparent: true, opacity: 0.9});
-  const edgeMaterials = colors.map(c => new LineBasicMaterial({color: c, transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false}));
+  const edgeMaterials = colors.map(c => new LineBasicMaterial({color: c, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false}));
   const builders = [() => new IcosahedronGeometry(1, 0), () => new OctahedronGeometry(1, 0), () => new TetrahedronGeometry(1, 0), () => new TorusGeometry(0.9, 0.22, 6, 14)];
   const floaters: {node: Group; baseY: number; spin: Vector3; rate: number; phase: number}[] = [];
   for (let i = 0; i < budget.shapes; i++) {
@@ -137,10 +137,13 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
   const core = new Group(); scene.add(core);
   const heartMaterial = new MeshStandardMaterial({color: '#1c1150', emissive: colors[1], emissiveIntensity: 1.1, metalness: 0.5, roughness: 0.2, flatShading: true});
   const heart = new Mesh(new IcosahedronGeometry(1, 1), heartMaterial); core.add(heart);
+  // Crisp facet outlines and a small inner crystal keep the heart reading as cut glass rather than a soft blob.
+  heart.add(new LineSegments(new EdgesGeometry(new IcosahedronGeometry(1.012, 1)), new LineBasicMaterial({color: '#e8f6ff', transparent: true, opacity: 0.7, blending: AdditiveBlending, depthWrite: false})));
+  const crystal = new LineSegments(new EdgesGeometry(new OctahedronGeometry(1.28, 0)), new LineBasicMaterial({color: '#ffffff', transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false})); core.add(crystal);
   const shellMaterial = new LineBasicMaterial({color: colors[0], transparent: true, opacity: 0.6, blending: AdditiveBlending, depthWrite: false});
   const shell = new LineSegments(new EdgesGeometry(new IcosahedronGeometry(1.6, 1)), shellMaterial); core.add(shell);
   const ringMaterials = colors.map(c => new MeshBasicMaterial({color: c, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false}));
-  const rings = [2.15, 2.6, 3.05].map((radius, i) => { const ring = new Mesh(new TorusGeometry(radius, 0.016 + i * 0.006, 8, 140), ringMaterials[i] ?? ringMaterials[0]!); ring.rotation.set(1.1 + i * 0.7, i * 0.9, 0); core.add(ring); return ring; });
+  const rings = [2.15, 2.6, 3.05].map((radius, i) => { const ring = new Mesh(new TorusGeometry(radius, 0.014 + i * 0.005, 10, 220), ringMaterials[i] ?? ringMaterials[0]!); ring.rotation.set(1.1 + i * 0.7, i * 0.9, 0); core.add(ring); return ring; });
   const sparkCount = options.tier === 'low' ? 320 : 900, sparkPos = new Float32Array(sparkCount * 3);
   for (let i = 0; i < sparkCount; i++) { const a = rand() * Math.PI * 2, r = 3.5 + (rand() - 0.5) * 1.1 * rand(), h = (rand() - 0.5) * 0.5 * rand(); sparkPos[i * 3] = Math.cos(a) * r; sparkPos[i * 3 + 1] = h; sparkPos[i * 3 + 2] = Math.sin(a) * r; }
   const glow = glowTexture();
@@ -148,7 +151,7 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
   const sparkMaterial = new ShaderMaterial({
     uniforms: {uSize: uniforms.uSize, uColor: {value: colors[0]}, uColor2: {value: colors[2]}},
     vertexShader: 'uniform float uSize; varying float vT; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uSize * 0.7 / max(-mv.z, 0.5); vT = fract(position.x * 3.7 + position.z * 1.3); }',
-    fragmentShader: 'uniform vec3 uColor; uniform vec3 uColor2; varying float vT; void main(){ float r = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, r); gl_FragColor = vec4(mix(uColor, uColor2, vT), a * a * 0.9); }',
+    fragmentShader: 'uniform vec3 uColor; uniform vec3 uColor2; varying float vT; void main(){ float r = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, r); gl_FragColor = vec4(mix(uColor, uColor2, vT) + smoothstep(0.18, 0.0, r) * 0.6, a * a * 0.6 + smoothstep(0.22, 0.05, r) * 0.9); }',
     transparent: true, depthWrite: false, blending: AdditiveBlending,
   });
   const halo = new Points(sparkGeometry, sparkMaterial); halo.rotation.x = 1.25; core.add(halo);
@@ -192,9 +195,9 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
     const k = motion ? 1 - Math.exp(-dt * (visible ? 7 : 2.2)) : 1;
     core.position.lerp(coreTarget, k); coreScale += (scaleTarget - coreScale) * k; coreGain += (gainTarget - coreGain) * k;
     core.scale.setScalar(coreScale);
-    heartMaterial.emissiveIntensity = (0.75 + Math.sin(time * 1.6) * 0.25) * (0.4 + coreGain * 0.8);
-    auraMaterial.opacity = (0.4 + Math.sin(time * 1.1) * 0.08) * coreGain;
-    shellMaterial.opacity = 0.2 + 0.45 * coreGain; ringMaterials.forEach(m => { m.opacity = 0.25 + 0.6 * coreGain; });
+    heartMaterial.emissiveIntensity = (0.75 + Math.sin(time * 1.6) * 0.25) * (0.2 + coreGain * 0.35);
+    auraMaterial.opacity = (0.26 + Math.sin(time * 1.1) * 0.06) * coreGain;
+    shellMaterial.opacity = 0.3 + 0.6 * coreGain; ringMaterials.forEach(m => { m.opacity = 0.25 + 0.6 * coreGain; });
     orbitA.intensity = orbitB.intensity = 30 + 70 * coreGain;
   }
 
@@ -219,7 +222,7 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
     }
     cursorLight.position.set(mouse.sx * 14, mouse.sy * 9, 6);
     placeCore(dt);
-    heart.rotation.y += dt * 0.35; heart.rotation.x += dt * 0.12; shell.rotation.y -= dt * 0.18; shell.rotation.z += dt * 0.07;
+    heart.rotation.y += dt * 0.35; heart.rotation.x += dt * 0.12; crystal.rotation.y -= dt * 0.5; crystal.rotation.x += dt * 0.21; shell.rotation.y -= dt * 0.18; shell.rotation.z += dt * 0.07;
     rings.forEach((ring, i) => { ring.rotation.x += dt * (0.22 + i * 0.09); ring.rotation.y += dt * (0.16 - i * 0.05); });
     halo.rotation.y += dt * 0.12; halo.rotation.x = 1.25 + mouse.sy * 0.18; halo.rotation.z = mouse.sx * 0.18;
     orbitA.position.set(Math.cos(time * 0.7) * 4, Math.sin(time * 0.5) * 2.5, Math.sin(time * 0.7) * 4);

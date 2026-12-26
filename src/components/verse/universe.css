@@ -159,7 +159,7 @@ html{scrollbar-color:#3a3f7a #04050d;scroll-behavior:smooth}
   .hero-core::before,.hero-core::after{content:'';position:absolute;width:44px;height:44px;border:1px solid var(--line-strong);opacity:.7}
   .hero-core::before{top:6%;right:4%;border-left:0;border-bottom:0}
   .hero-core::after{bottom:6%;left:4%;border-right:0;border-top:0}
-  .core-fallback{position:absolute;inset:17%;border-radius:50%;transition:opacity 1.2s ease;animation:float-y 7s ease-in-out infinite}
+  .core-fallback{position:absolute;inset:17%;border-radius:50%;transition:opacity .45s ease;animation:float-y 7s ease-in-out infinite}
   .core-fallback img{position:absolute;inset:14%;width:72%;height:72%;border-radius:50%;object-fit:cover;object-position:62% 50%;box-shadow:0 0 90px 10px rgb(139 92 246 / .5),inset 0 0 40px #000;mask-image:radial-gradient(circle,#000 55%,transparent 72%)}
   .core-fallback i{position:absolute;inset:0;border-radius:50%;border:1px solid transparent;border-top-color:var(--cyan);border-bottom-color:rgb(34 227 255 / .25);animation:spin 14s linear infinite}
   .core-fallback i:nth-of-type(2){inset:6%;border-top-color:var(--violet);border-bottom-color:rgb(139 92 246 / .3);animation:spin-back 20s linear infinite}
