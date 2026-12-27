@@ -1,58 +1,72 @@
 import {Link} from '@tanstack/react-router';
-import {Search, Trophy, ArrowRight, Crown, Target} from 'lucide-react';
-import {games, achievements, levelInfo} from '@/lib/verse/data';
+import {ArrowRight, Crown, Medal, Search, Trophy} from 'lucide-react';
+import {achievements,games,levelInfo} from '@/lib/verse/data';
+import {type LeaderboardData,type LeaderboardPlayer} from '@/lib/verse/public.functions';
 import {useVerse} from './store';
 import {PageTitle} from './sections';
+import {useRankings} from './player-data';
 
-type Props = {game?: string; q?: string; view?: string; onFilter: (game: string, q: string, view: string) => void};
-type Entry = {key: string; rank: number; id: string; avatar: string; name: string; xp: number; badges: string[]; score?: number; game?: string; date?: string};
+type View='global'|'weekly'|'mine'|'scores';
+type Props={game?:string;q?:string;view?:string;period?:string;onFilter:(game:string,q:string,view:string,period:string)=>void};
+type ScoreRow={id:string;rank:number;name:string;avatar:string;xp:number;score:number;game:string;date:string;badges:string[]};
 
-export function LeaderboardPage({game = 'all', q = '', view = 'scores', onFilter}: Props) {
-  const {state, player} = useVerse();
-  const find = (id: string) => state.players.find(p => p.id === id);
-  const players = view === 'players';
-  // Everything below is computed from saved results and player records; nothing is sample data.
-  const best = new Map<string, (typeof state.results)[number]>();
-  state.results.filter(r => game === 'all' || r.game === game).forEach(r => {
-    const key = `${r.player}:${r.game}`;
-    if (r.score > (best.get(key)?.score ?? -1)) best.set(key, r);
-  });
-  const all: Entry[] = players
-    ? [...state.players].filter(p => p.xp > 0).sort((a, b) => b.xp - a.xp).map((p, i) => ({key: p.id, rank: i + 1, id: p.id, avatar: p.avatar, name: p.name, xp: p.xp, badges: p.unlocked}))
-    : [...best.values()].sort((a, b) => b.score - a.score).map((r, i) => { const p = find(r.player); return {key: r.id, rank: i + 1, id: r.player, avatar: p?.avatar ?? '🎮', name: p?.name ?? 'Player', xp: p?.xp ?? 0, badges: p?.unlocked ?? [], score: r.score, game: games.find(g => g.id === r.game)?.name ?? r.game, date: r.date}; });
-  const rows = all.filter(e => e.name.toLowerCase().includes(q.toLowerCase()));
-  const podium = rows.filter(e => e.rank <= 3), rest = rows.filter(e => e.rank > 3);
-  const mine = player ? all.find(e => e.id === player.id) : undefined;
-  const icons = (ids: string[]) => achievements.filter(a => ids.includes(a.id));
-  const badgeStrip = (ids: string[]) => { const earned = icons(ids); return earned.length ? <span className="badge-strip" title={earned.map(a => a.name).join(', ')}>{earned.slice(0, 4).map(a => <i key={a.id}>{a.icon}</i>)}{earned.length > 4 && <em>+{earned.length - 4}</em>}</span> : <span className="badge-strip none">—</span>; };
-  return <div className="page-content">
-    <PageTitle kicker="YOUR NAME. YOUR LEGACY." title="The hall of fame." description="Global rankings shared between signed-in players. Scores are checked by the server against each game's limits, but browser play is not fully cheat-proof."/>
-    <div className="filter-tabs lb-tabs" role="tablist">
-      <button role="tab" aria-selected={!players} className={players ? '' : 'active'} onClick={() => onFilter(game, q, 'scores')}>Best scores</button>
-      <button role="tab" aria-selected={players} className={players ? 'active' : ''} onClick={() => onFilter(game, q, 'players')}>Top players</button>
-    </div>
-    <div className="filter-row">
-      {players ? <span/> : <select aria-label="Leaderboard game" value={game} onChange={e => onFilter(e.target.value, q, view)}><option value="all">All games</option>{games.map(g => <option value={g.id} key={g.id}>{g.name}</option>)}</select>}
-      <label className="search-box"><Search size={16}/><input aria-label="Search players" value={q} onChange={e => onFilter(game, e.target.value, view)} placeholder="Search players…"/></label>
-    </div>
-    {player && <div className="your-rank panel" aria-live="polite">
-      <span className="your-rank-avatar">{player.avatar}</span>
-      <div><span className="section-kicker">YOUR POSITION</span><strong>{mine ? `#${mine.rank}` : 'Unranked'}<small>{mine ? ` of ${all.length}` : ''}</small></strong></div>
-      <p>{mine ? players ? `${player.xp.toLocaleString()} XP · Level ${levelInfo(player.xp).level} ${levelInfo(player.xp).title}` : `${mine.score?.toLocaleString()} points in ${mine.game}` : players ? 'Earn XP in any game to enter the player rankings.' : 'Finish a game to record your first score.'}</p>
-      {!mine && <Link to="/games" className="button small">Play now<ArrowRight size={14}/></Link>}
-    </div>}
-    {!rows.length ? <div className="empty-state panel"><Trophy size={44}/><h2>{q ? 'No matching players' : player ? 'Your legend is unwritten.' : 'Log in to see the rankings.'}</h2><p>{q ? 'Try another name.' : player ? 'Finish a game to record your first score.' : 'Rankings are shared between signed-in players.'}</p><Link to={player ? '/games' : '/login'} className="button">{player ? 'Explore games' : 'Log in'}<ArrowRight size={16}/></Link></div> : <>
-      {podium.length > 0 && <ol className="podium" aria-label="Top three">{podium.map(e => <li key={e.key} className={`podium-card place-${e.rank} ${e.id === player?.id ? 'current-player' : ''}`}>
-        <span className="podium-rank">{e.rank === 1 ? <Crown size={20}/> : <Target size={18}/>}#{e.rank}</span>
-        <span className="podium-avatar">{e.avatar}</span>
-        <strong>{e.name}{e.id === player?.id && <span className="xp-tag">YOU</span>}</strong>
-        <span className="podium-level">Level {levelInfo(e.xp).level} · {levelInfo(e.xp).title}</span>
-        <b className="podium-score">{players ? `${e.xp.toLocaleString()} XP` : e.score?.toLocaleString()}</b>
-        <span className="podium-meta">{players ? badgeStrip(e.badges) : <>{e.game} · {e.xp.toLocaleString()} XP</>}</span>
-      </li>)}</ol>}
-      {rest.length > 0 && <div className="panel table-wrap">{players
-        ? <table><thead><tr><th>Rank</th><th>Player</th><th>Level</th><th>XP</th><th>Badges</th></tr></thead><tbody>{rest.map(e => <tr key={e.key} className={e.id === player?.id ? 'current-player' : ''}><td>#{e.rank}</td><td>{e.avatar} {e.name}{e.id === player?.id && <span className="xp-tag">YOU</span>}</td><td>{levelInfo(e.xp).level} · {levelInfo(e.xp).title}</td><td><strong>{e.xp.toLocaleString()}</strong></td><td>{badgeStrip(e.badges)}</td></tr>)}</tbody></table>
-        : <table><thead><tr><th>Rank</th><th>Player</th><th>Level</th><th>Game</th><th>Best score</th><th>XP</th><th>Played</th></tr></thead><tbody>{rest.map(e => <tr key={e.key} className={e.id === player?.id ? 'current-player' : ''}><td>#{e.rank}</td><td>{e.avatar} {e.name}{e.id === player?.id && <span className="xp-tag">YOU</span>}</td><td>{levelInfo(e.xp).level}</td><td>{e.game}</td><td><strong>{e.score?.toLocaleString()}</strong></td><td>{e.xp.toLocaleString()}</td><td>{e.date ? new Date(e.date).toLocaleDateString() : '—'}</td></tr>)}</tbody></table>}</div>}
+function PlayerLink({entry,period,currentId}:{entry:LeaderboardPlayer;period:'global'|'weekly';currentId:string|null}){
+ const level=levelInfo(entry.xp);
+ return <Link to="/players/$playerId" params={{playerId:entry.id}} className={`ranking-player ${entry.id===currentId?'is-current':''}`}>
+  <span className="ranking-place">#{entry.rank}</span><span className="ranking-avatar" aria-hidden="true">{entry.avatar}</span>
+  <span className="ranking-identity"><strong>{entry.name}</strong><small>Level {level.level} · {level.title} · {entry.gamesPlayed} games · {entry.wins} wins</small></span>
+  <span className="ranking-xp">{(period==='global'?entry.xp:entry.weeklyXp).toLocaleString()}<small>{period==='global'?'Lifetime XP':'XP this week'}</small></span>
+  <span className="ranking-achievements"><Medal size={15}/>{entry.achievementCount}</span>
+ </Link>;
+}
+
+function RankingPanel({data,loading,error,period,currentId,q}:{data:LeaderboardData|undefined;loading:boolean;error:boolean;period:'global'|'weekly';currentId:string|null;q:string}){
+ if(loading)return <div className="ranking-loading" role="status" aria-label="Loading leaderboard">{Array.from({length:5},(_,i)=><i key={i}/>)}</div>;
+ if(error)return <p role="alert" className="notice">Rankings are temporarily unavailable.</p>;
+ if(!data?.rows.length)return <div className="empty-state panel"><Trophy size={36}/><h2>No rankings yet</h2><p>{period==='weekly'?'Play games this week to start this competition.':'Play a game to claim a place among the Verse players.'}</p><Link className="button" to="/games">Explore games<ArrowRight size={15}/></Link></div>;
+ const rows=data.rows.filter(entry=>entry.name.toLowerCase().includes(q.toLowerCase()));
+ if(!rows.length)return <div className="empty-state panel"><Trophy size={36}/><h2>No matching players</h2><p>Try a different player name.</p></div>;
+ const podium=rows.slice(0,3),rest=rows.slice(3);
+ return <>
+  <ol className="player-podium" aria-label="Top three players">{podium.map((entry,i)=><li key={entry.id} className={`player-podium-card podium-${i+1}`}><span className="podium-crown">{i===0?<Crown size={20}/>:<Trophy size={18}/>}#{entry.rank}</span><Link to="/players/$playerId" params={{playerId:entry.id}} className="podium-player-link"><span className="podium-player-avatar">{entry.avatar}</span><strong>{entry.name}</strong></Link><span className="podium-player-level">LEVEL {levelInfo(entry.xp).level}</span><b>{(period==='global'?entry.xp:entry.weeklyXp).toLocaleString()} XP</b><small>{entry.gamesPlayed} games · {entry.wins} wins · {entry.achievementCount} achievements</small></li>)}</ol>
+  <div className="ranking-list" aria-label="Leaderboard rankings">{rest.map(entry=><PlayerLink key={entry.id} entry={entry} period={period} currentId={currentId}/>)}</div>
+ </>;
+}
+
+export function LeaderboardPage({game='all',q='',view='global',period='global',onFilter}:Props){
+ const {state,player}=useVerse(),selected=(view==='weekly'||period==='weekly'?'weekly':view==='mine'?'mine':view==='scores'?'scores':'global') as View;
+ const rankings=useRankings(player?.id??null);
+ const scores=new Map<string,ScoreRow>();
+ state.results.filter(r=>game==='all'||r.game===game).forEach(r=>{
+  if(r.player==='guest')return;
+  const key=`${r.player}:${r.game}`,p=state.players.find(candidate=>candidate.id===r.player);
+  const old=scores.get(key);
+  if(!old||r.score>old.score)scores.set(key,{id:r.player,rank:0,name:p?.name??'Player',avatar:p?.avatar??'🎮',xp:p?.xp??0,score:r.score,game:games.find(g=>g.id===r.game)?.name??r.game,date:r.date,badges:p?.unlocked??[]});
+ });
+ const scoreRows=[...scores.values()].sort((a,b)=>b.score-a.score).map((entry,index)=>({...entry,rank:index+1})).filter(entry=>entry.name.toLowerCase().includes(q.toLowerCase()));
+ const globalData=rankings.global.data,weeklyData=rankings.weekly.data;
+ const tabs:[string,View,string][]=[['Global rankings','global','global'],['Weekly rankings','weekly','weekly'],['My ranking','mine','mine'],['Best scores','scores','scores']];
+ const filter=(nextView:View)=>onFilter(game,q,nextView,nextView==='weekly'?'weekly':'global');
+ const previewError=selected==='global'?rankings.global.isError:selected==='weekly'?rankings.weekly.isError:false;
+ const previewLoading=selected==='global'?rankings.global.isPending:selected==='weekly'?rankings.weekly.isPending:false;
+ const selectedData=selected==='weekly'?weeklyData:globalData;
+ const periodStart=weeklyData?.weekStartsAt?new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeZone:'UTC'}).format(new Date(weeklyData.weekStartsAt)):null;
+ const badges=(ids:string[])=>achievements.filter(a=>ids.includes(a.id)).map(a=>a.icon).join(' ')||'—';
+ return <div className="page-content leaderboard-page">
+  <PageTitle kicker="YOUR NAME. YOUR LEGACY." title="The hall of fame." description="Compete for all-time glory, climb this week's ranks, and see how you stack up."/>
+  <div className="leaderboard-tabs" role="tablist" aria-label="Leaderboard type">{tabs.map(([label,key])=><button type="button" role="tab" aria-selected={selected===key} className={selected===key?'active':''} key={key} onClick={()=>filter(key)}>{label}</button>)}</div>
+  {selected==='mine'?<section className="my-ranking-grid" aria-label="Your rankings">
+   {!player?<div className="empty-state panel"><Trophy/><h2>Sign in to see your position</h2><Link className="button" to="/login">Log in</Link></div>:<>
+    {([['All-time',globalData,rankings.global.isPending,rankings.global.isError],['This week',weeklyData,rankings.weekly.isPending,rankings.weekly.isError]] as const).map(([label,data,loading,error])=><article className="my-ranking-card panel" key={label}><span className="section-kicker">{label.toUpperCase()}</span><strong>{loading?'…':error?'Unavailable':data?.currentPlayer?`#${data.currentPlayer.rank}`:'Unranked'}</strong><span>{label==='This week'?`${(data?.currentPlayer?.weeklyXp??0).toLocaleString()} weekly XP`:`${(data?.currentPlayer?.xp??player.xp).toLocaleString()} lifetime XP`}</span><Link to="/profile">View your profile<ArrowRight size={14}/></Link></article>)}
     </>}
-  </div>;
+  </section>:selected==='scores'?<>
+   <div className="filter-row"><select aria-label="Leaderboard game" value={game} onChange={e=>onFilter(e.target.value,q,'scores','global')}><option value="all">All games</option>{games.map(g=><option value={g.id} key={g.id}>{g.name}</option>)}</select><label className="search-box"><Search size={16}/><input aria-label="Search players" value={q} onChange={e=>onFilter(game,e.target.value,'scores','global')} placeholder="Search players…"/></label></div>
+   {scoreRows.length?<div className="panel table-wrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Game</th><th>Best score</th><th>XP</th><th>Achievements</th></tr></thead><tbody>{scoreRows.map(entry=><tr key={`${entry.id}-${entry.game}`}><td>#{entry.rank}</td><td><Link to="/players/$playerId" params={{playerId:entry.id}}>{entry.avatar} {entry.name}</Link></td><td>{entry.game}</td><td>{entry.score.toLocaleString()}</td><td>{entry.xp.toLocaleString()}</td><td>{badges(entry.badges)}</td></tr>)}</tbody></table></div>:<div className="empty-state panel"><Trophy/><h2>{q?'No matching players':'No submitted scores yet'}</h2><Link to="/games" className="button">Play a game</Link></div>}
+  </>:<>
+   {selected==='weekly'&&<p className="ranking-period">{periodStart?`Current competition · week of ${periodStart} (UTC)`:'Current UTC weekly competition'}</p>}
+   {player&&selectedData?.currentPlayer&&<div className="your-rank panel"><span className="your-rank-avatar">{player.avatar}</span><div><span className="section-kicker">YOUR POSITION</span><strong>#{selectedData.currentPlayer.rank}<small> · {selectedData.currentPlayer.weeklyXp.toLocaleString()} XP this week</small></strong></div><Link to="/players/$playerId" params={{playerId:player.id}} className="button small">My profile<ArrowRight size={14}/></Link></div>}
+   <label className="search-box leaderboard-search"><Search size={16}/><input aria-label="Search ranked players" value={q} onChange={e=>onFilter(game,e.target.value,selected,selected==='weekly'?'weekly':'global')} placeholder="Search players…"/></label>
+   <RankingPanel data={selectedData} loading={previewLoading} error={previewError} period={selected==='weekly'?'weekly':'global'} currentId={player?.id??null} q={q}/>
+  </>}
+ </div>;
 }

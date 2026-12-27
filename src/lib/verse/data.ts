@@ -13,6 +13,7 @@ export const games = [
  {id:'survivor',name:'Last Survivor',category:'Action',color:'#6ce5a1',image:survivor.url,tag:'SURVIVE THE WAVES',description:'Outnumbered. Never outmatched.',detail:'Move, aim and fire through enemy waves. Dash away from danger, collect shields and health, and unleash your energy blast.',controls:'WASD / arrows move · mouse aim / click fire · SPACE special · SHIFT dash · ESC pause'},
 ] as const;
 export type GameId = typeof games[number]['id'];
+export const gamingAvatars=['🎮','👨‍🚀','🤖','🦊','🐱','🐉','👾','🦉','🧙','🥷','🦁','🐺','🚀','⚡','🌙','💎'] as const;
 export const achievements = [
  {id:'first',name:'First Victory',desc:'Win your first game',icon:'🏆'},
  {id:'score',name:'Score Hunter',desc:'Score 1,000 in one session',icon:'🎯'},
@@ -25,6 +26,7 @@ export const achievements = [
  {id:'explorer',name:'World Explorer',desc:'Win in all six games',icon:'🌌'},
  {id:'level5',name:'Rising Star',desc:'Reach level 5',icon:'⭐'},
 ];
+export function achievementRarity(id:string){return id==='explorer'||id==='streak7'?'Legendary':id==='veteran'||id==='level5'||id==='streak3'?'Epic':['gravity','detective','time','color','shadow','survivor','perfect'].includes(id)?'Rare':'Common';}
 /** 500 XP per level; the title changes as the player climbs. */
 export function levelInfo(xp:number){const safe=Math.max(0,Math.floor(xp)),level=Math.floor(safe/500)+1;return {level,into:safe%500,need:500,title:level>=20?'Legend':level>=10?'Champion':level>=5?'Veteran':level>=3?'Challenger':'Explorer'};}
 export function meta(title:string,description:string){return {meta:[{title:`${title} | AKHIL VERSE`},{name:'description',content:description},{property:'og:title',content:`${title} | AKHIL VERSE`},{property:'og:description',content:description},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]};}

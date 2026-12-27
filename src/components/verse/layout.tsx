@@ -53,7 +53,7 @@ export function Layout({children}: {children: ReactNode}) {
         <Link to="/achievements" className="icon-button nav-extra" aria-label="Achievements" title="Achievements"><Medal size={17}/></Link>
         <Link to="/settings" className="icon-button nav-extra" aria-label="Settings" title="Settings"><Settings size={17}/></Link>
         {state.isAdmin && <Link to="/admin" className="icon-button nav-extra" aria-label="Administration" title="Administration"><Shield size={17}/></Link>}
-        {player ? <><Link to="/profile" className="account-chip"><span>{player.avatar}</span><b>{player.name}</b><em>LV {levelInfo(player.xp).level}</em></Link><button className="icon-button" aria-label="Log out" title="Log out" onClick={logout}><LogOut size={17}/></button></>
+        {player ? <><Link to="/profile" className="account-chip"><span>{player.avatar}</span><b>{player.name}</b><em>LV {levelInfo(player.xp).level}</em><i className="account-xp-progress" aria-hidden="true"><i style={{width:`${levelInfo(player.xp).into/levelInfo(player.xp).need*100}%`}}/></i></Link><button className="icon-button" aria-label="Log out" title="Log out" onClick={logout}><LogOut size={17}/></button></>
           : <><Link to="/login" className="login-link">Log in</Link><Link to="/register" className="button small">Join the Verse <ArrowUpRight size={15}/></Link></>}
         <button className="mobile-menu icon-button" aria-expanded={open} aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>{open ? <X size={18}/> : <Menu size={18}/>}</button>
       </div>

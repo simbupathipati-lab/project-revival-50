@@ -1,17 +1,20 @@
 import {useState} from 'react';
 import {Link} from '@tanstack/react-router';
+import {useQuery} from '@tanstack/react-query';
 import {Trophy, Medal, Flame, Gamepad2, UserRound, Crown, Target, Star} from 'lucide-react';
-import {games, achievements, levelInfo} from '@/lib/verse/data';
+import {games, achievements, achievementRarity,levelInfo,gamingAvatars} from '@/lib/verse/data';
+import {publicPlayerProfile} from '@/lib/verse/public.functions';
 import {useVerse} from './store';
 import {ChallengeCards} from './home';
 import {PageTitle, PageSkeleton} from './sections';
 import {CountUp} from './universe/fx';
-
-const avatars = ['🎮', '👨‍🚀', '🤖', '🦊', '🐱', '🐉', '👾', '🦉', '🧙', '🥷', '🦁', '🐺', '🚀', '⚡', '🌙', '💎'];
+import {useRankings} from './player-data';
 
 export function ProfilePage() {
-  const {player, state, update, ready} = useVerse();
-  const [editing, setEditing] = useState(false), [name, setName] = useState(''), [avatar, setAvatar] = useState(''), [error, setError] = useState(''), [more, setMore] = useState(false);
+  const {player, state, customizeProfile, ready} = useVerse();
+  const rankings=useRankings(player?.id??null);
+  const profileQuery=useQuery({queryKey:['public-player-profile',player?.id],queryFn:()=>player?publicPlayerProfile({data:{playerId:player.id}}):Promise.reject(new Error('Sign in to view profile data.')),enabled:!!player,staleTime:60_000});
+  const [editing, setEditing] = useState(false), [name, setName] = useState(''), [avatar, setAvatar] = useState(''), [featured,setFeatured]=useState<string[]>([]),[saving,setSaving]=useState(false),[error, setError] = useState(''), [more, setMore] = useState(false);
   if (!ready) return <PageSkeleton/>;
   if (!player) return <div className="page-content"><PageTitle kicker="YOUR PERSONAL COMMAND CENTER" title="Every legend needs a name." description="Create an account to earn XP, save achievements and track your journey."/><div className="empty-state panel"><UserRound size={44}/><Link to="/register" className="button">Create your profile</Link><Link to="/login" className="text-link">Already registered? Log in</Link></div></div>;
   const results = state.results.filter(r => r.player === player.id), lv = levelInfo(player.xp), stats = state.stats;
@@ -22,6 +25,7 @@ export function ProfilePage() {
     {icon: <Star/>, value: `${lv.level}`, count: lv.level, label: lv.title},
     {icon: <Flame/>, value: `${stats?.streak ?? 0}`, count: stats?.streak ?? 0, label: `Day streak · best ${stats?.longest ?? 0}`},
     {icon: <Crown/>, value: stats ? `#${stats.rank}` : '—', label: stats ? `of ${stats.ranked} players` : 'Global rank'},
+    {icon: <Flame/>, value: rankings.weekly.data?.currentPlayer?`#${rankings.weekly.data.currentPlayer.rank}`:rankings.weekly.isPending?'…':'—', label: `${(rankings.weekly.data?.currentPlayer?.weeklyXp??0).toLocaleString()} weekly XP`},
     {icon: <Trophy/>, value: `${wins}`, count: wins, label: 'Victories'},
     {icon: <Gamepad2/>, value: `${sessions}`, count: sessions, label: 'Sessions played'},
     {icon: <Target/>, value: sessions ? `${Math.round(wins / sessions * 100)}%` : '—', label: 'Win rate'},
@@ -33,17 +37,20 @@ export function ProfilePage() {
     <div className="profile-banner panel">
       <span className="profile-avatar" style={{'--p': `${Math.round(lv.into / lv.need * 100)}%`} as React.CSSProperties}><span>{player.avatar}</span><em>LV {lv.level}</em></span>
       <div><span className="section-kicker">LEVEL {lv.level} {lv.title.toUpperCase()}</span><h2>{player.name}</h2><p>{player.xp.toLocaleString()} XP · {sessions} sessions played</p><div className="progress" role="progressbar" aria-label="XP to next level" aria-valuemin={0} aria-valuemax={lv.need} aria-valuenow={lv.into}><i style={{width: `${lv.into / lv.need * 100}%`}}/></div><small>{lv.into} / {lv.need} XP to level {lv.level + 1}</small></div>
-      <button className="button secondary" onClick={() => { setName(player.name); setAvatar(player.avatar); setEditing(!editing); }}>Edit profile</button>
+      <button className="button secondary" onClick={() => { setName(player.name); setAvatar(player.avatar); setFeatured(player.featuredAchievements); setEditing(!editing); }}>Edit profile</button>
     </div>
-    {editing && <form className="panel edit-profile" onSubmit={e => { e.preventDefault(); if (name.trim().length < 3) { setError('Use at least 3 characters.'); return; } if (state.players.some(p => p.id !== player.id && p.name.toLowerCase() === name.trim().toLowerCase())) { setError('That player name is already taken.'); return; } update(s => ({...s, players: s.players.map(p => p.id === player.id ? {...p, name: name.trim(), avatar} : p)})); setEditing(false); setError(''); }}>
+    {editing && <form className="panel edit-profile" onSubmit={async e => { e.preventDefault(); setError(''); if (name.trim().length < 3) { setError('Use at least 3 characters.'); return; } if (state.players.some(p => p.id !== player.id && p.name.toLowerCase() === name.trim().toLowerCase())) { setError('That player name is already taken.'); return; } setSaving(true);try{await customizeProfile(name.trim(),avatar,featured);setEditing(false);}catch(err){setError(err instanceof Error?err.message:'Unable to save your profile.');}finally{setSaving(false);}}}>
       <label>Player name<input aria-label="Player name" value={name} onChange={e => setName(e.target.value)} required maxLength={24}/></label>
-      <div className="avatar-picker">{avatars.map(a => <button type="button" key={a} aria-label={`Choose avatar ${a}`} aria-pressed={avatar === a} className={avatar === a ? 'selected' : ''} onClick={() => setAvatar(a)}>{a}</button>)}</div>
-      {error && <p role="alert" className="error-text">{error}</p>}<button className="button">Save profile</button>
+      <div className="avatar-preview"><span>{avatar}</span><strong>{name.trim()||player.name}</strong><small>AVATAR PREVIEW</small></div>
+      <div className="avatar-picker">{gamingAvatars.map(a => <button type="button" key={a} aria-label={`Choose avatar ${a}`} aria-pressed={avatar === a} className={avatar === a ? 'selected' : ''} onClick={() => setAvatar(a)}>{a}</button>)}</div>
+      <fieldset className="featured-picker"><legend>Featured achievements <small>Choose up to 3 unlocked badges.</small></legend><div>{achievements.filter(a=>player.unlocked.includes(a.id)).map(a=><button type="button" key={a.id} aria-pressed={featured.includes(a.id)} className={featured.includes(a.id)?'selected':''} onClick={()=>setFeatured(ids=>ids.includes(a.id)?ids.filter(id=>id!==a.id):ids.length<3?[...ids,a.id]:ids)}><i>{a.icon}</i>{a.name}</button>)}</div>{!player.unlocked.length&&<small>Unlock achievements in games to feature them.</small>}</fieldset>
+      {error && <p role="alert" className="error-text">{error}</p>}<button className="button" disabled={saving}>{saving?'Saving…':'Save profile'}</button>
     </form>}
+    {player.featuredAchievements.length>0&&<section className="featured-showcase"><div className="section-header"><h2>Featured achievements</h2></div><div className="featured-showcase-list">{player.featuredAchievements.map(id=>{const badge=achievements.find(a=>a.id===id);return badge&&<article className={`panel featured-badge rarity-${achievementRarity(id).toLowerCase()}`} key={id}><span>{badge.icon}</span><div><strong>{badge.name}</strong><small>{badge.desc}</small></div></article>;})}</div></section>}
     <div className="dash-tiles">{tiles.map(t => <div className="panel" key={t.label}>{t.icon}<strong>{'count' in t && typeof t.count === 'number' ? <CountUp value={t.count}/> : t.value}</strong><span>{t.label}</span></div>)}</div>
     <h2 className="section-heading">Today's missions</h2><ChallengeCards all/>
-    <h2 className="section-heading">Unlocked rewards <Link to="/achievements" className="text-link">View all</Link></h2>
-    <div className="panel dash-badges">{earned.length ? earned.map(a => <span key={a.id} title={a.desc}><i>{a.icon}</i>{a.name}</span>) : <p>No badges yet. Win a game to earn your first.</p>}</div>
+    <h2 className="section-heading">Achievement showcase <Link to="/achievements" className="text-link">View all</Link></h2>
+    <div className="achievement-grid profile-achievement-grid">{achievements.map(a=>{const unlocked=player.unlocked.includes(a.id),unlockedAt=profileQuery.data?.achievements[a.id],rarity=achievementRarity(a.id);return <article key={a.id} className={`panel achievement ${unlocked?'unlocked':'locked'} rarity-${rarity.toLowerCase()}`}><span className="achievement-icon">{a.icon}</span><span className="achievement-rarity">{rarity}</span><h3>{a.name}</h3><p>{a.desc}</p><span className="local-tag">{unlocked?(unlockedAt?`UNLOCKED · ${new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeZone:'UTC'}).format(new Date(unlockedAt))}`:'UNLOCKED'):'LOCKED'} · {state.admin.badgeReward} XP</span></article>;})}</div>
     <h2 className="section-heading">Game-wise statistics</h2>
     <div className="panel table-wrap"><table><thead><tr><th>Game</th><th>Sessions</th><th>Wins</th><th>Best score</th><th>Last played</th></tr></thead><tbody>{games.map(g => { const rs = results.filter(r => r.game === g.id); return <tr key={g.id}><td><Link to="/games/$gameId" params={{gameId: g.id}}>{g.name}</Link></td><td>{rs.length}</td><td>{rs.filter(r => r.won).length}</td><td>{rs.reduce((n, r) => Math.max(n, r.score), 0).toLocaleString()}</td><td>{rs[0] ? new Date(rs[0].date).toLocaleDateString() : '—'}</td></tr>; })}</tbody></table></div>
     <h2 className="section-heading">Recent activity</h2>

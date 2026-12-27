@@ -3,12 +3,12 @@ import {useQuery,useQueryClient,useMutation} from '@tanstack/react-query';
 import {useServerFn} from '@tanstack/react-start';
 import {useRouter} from '@tanstack/react-router';
 import {supabase} from '@/integrations/supabase/client';
-import {verseAction} from '@/lib/verse.functions';
+import {customizeVerseProfile,verseAction} from '@/lib/verse.functions';
 import {decodeSnapshot,initial,configSchema,type State,type Admin,type Player,type Result,type CloudAction} from '@/lib/verse/cloud';
 import {achievements,type GameId} from '@/lib/verse/data';
 export type {Result} from '@/lib/verse/cloud';
 export function challengeConfig(admin:Admin,id:GameId){return admin.challenges[id]??{target:id==='gravity'?10:id==='survivor'?3:id==='shadow'?5:1,reward:150};}
-type Context={state:State;ready:boolean;player:Player|undefined;error:string;pending:boolean;retry:()=>void;update:(fn:(s:State)=>State)=>void;begin:(game:GameId)=>Promise<string|null>;finish:(r:Omit<Result,'id'|'date'|'player'>,runId:string|null)=>Promise<void>;act:(input:CloudAction)=>Promise<void>;logout:()=>Promise<void>};
+type Context={state:State;ready:boolean;player:Player|undefined;error:string;pending:boolean;retry:()=>void;update:(fn:(s:State)=>State)=>void;customizeProfile:(name:string,avatar:string,featuredAchievements:string[])=>Promise<void>;begin:(game:GameId)=>Promise<string|null>;finish:(r:Omit<Result,'id'|'date'|'player'>,runId:string|null)=>Promise<void>;act:(input:CloudAction)=>Promise<void>;logout:()=>Promise<void>};
 const Ctx=createContext<Context|null>(null);
 const guestSoundKey='akhil-verse-sound';
 export function VerseProvider({children}:{children:ReactNode}){
@@ -33,9 +33,10 @@ export function VerseProvider({children}:{children:ReactNode}){
  };
  async function begin(game:GameId){if(!identity)return null;const response=await mutation.mutateAsync({action:'start',payload:{game}});const value=response.raw as {runId?:string};if(!value.runId)throw new Error('Unable to start a saved session.');return value.runId;}
  async function finish(r:Omit<Result,'id'|'date'|'player'>,runId:string|null){if(!identity||!runId)return;await mutation.mutateAsync({action:'finish',payload:{runId,score:Math.max(0,Math.floor(r.score)),metric:Math.max(0,Math.floor(r.metric)),won:r.won,perfect:r.perfect}});}
+ async function customizeProfile(name:string,avatar:string,featuredAchievements:string[]){if(!identity)throw new Error('Sign in to customize your public profile.');try{const raw=await customizeVerseProfile({data:{name,avatar,featuredAchievements}});const next=decodeSnapshot(raw);current.current=next;qc.setQueryData(['verse',identity],next);setError('');}catch(e){const message=e instanceof Error?e.message:'Unable to save your profile.';setError(message);throw e;}}
  async function act(input:CloudAction){if(!identity)return;await mutation.mutateAsync(actionSchemaForClient(input)).catch(()=>{});}
  async function logout(){await qc.cancelQueries();qc.clear();const {error:e}=await supabase.auth.signOut();if(e){setError('Unable to sign out. Please retry.');return;}let sound=initial.settings.sound;try{sound=window.localStorage.getItem(guestSoundKey)==='on';}catch{/* storage unavailable */}setGuest({...initial,settings:{...initial.settings,sound}});setError('');failed.current=null;await router.navigate({to:'/login',replace:true});}
- return <Ctx.Provider value={{state,ready:hydrated&&!query.isPending,player,error:error||(query.error?.message??''),pending:mutation.isPending,retry:()=>{if(failed.current)mutation.mutate(failed.current);else query.refetch();},update,begin,finish,act,logout}}>{children}</Ctx.Provider>;
+ return <Ctx.Provider value={{state,ready:hydrated&&!query.isPending,player,error:error||(query.error?.message??''),pending:mutation.isPending,retry:()=>{if(failed.current)mutation.mutate(failed.current);else query.refetch();},update,customizeProfile,begin,finish,act,logout}}>{children}</Ctx.Provider>;
 }
 import {actionSchema} from '@/lib/verse/cloud';
 function actionSchemaForClient(input:unknown){return actionSchema.parse(input);}
