@@ -14,6 +14,16 @@ Claude - for AI Assistance
 
 https://akhilverse-hrtl.vercel.app
 
+# Languages Used
+
+Typescript 
+
+CSS
+
+PLpgSQL
+
+JavaScript
+
 ```sh
 git clone <this-repository-url>
 cd <repository-name>
