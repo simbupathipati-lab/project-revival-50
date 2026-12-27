@@ -24,6 +24,11 @@ export function useRankings(playerId:string|null,players:Player[],ready:boolean)
    return rankSnapshotPlayers(players,playerId);
   }
  },staleTime:60_000});
- const weekly=useQuery<LeaderboardData>({queryKey:['public-leaderboard','weekly',playerId],queryFn:()=>request('weekly'),staleTime:60_000});
+ const weekly=useQuery<LeaderboardData>({
+  queryKey:['public-leaderboard','weekly',playerId],
+  queryFn:()=>request('weekly'),
+  staleTime:0,
+  refetchInterval:60_000,
+ });
  return {global,weekly};
 }
