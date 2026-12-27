@@ -10,32 +10,33 @@ type View='global'|'weekly'|'mine'|'scores';
 type Props={game?:string;q?:string;view?:string;period?:string;onFilter:(game:string,q:string,view:string,period:string)=>void};
 type ScoreRow={id:string;rank:number;name:string;avatar:string;xp:number;score:number;game:string;date:string;badges:string[]};
 
-function PlayerLink({entry,period,currentId}:{entry:LeaderboardPlayer;period:'global'|'weekly';currentId:string|null}){
+function PlayerLink({entry,period,currentId,snapshotFallback}:{entry:LeaderboardPlayer;period:'global'|'weekly';currentId:string|null;snapshotFallback:boolean}){
  const level=levelInfo(entry.xp);
  return <Link to="/players/$playerId" params={{playerId:entry.id}} className={`ranking-player ${entry.id===currentId?'is-current':''}`}>
   <span className="ranking-place">#{entry.rank}</span><span className="ranking-avatar" aria-hidden="true">{entry.avatar}</span>
-  <span className="ranking-identity"><strong>{entry.name}</strong><small>Level {level.level} · {level.title} · {entry.gamesPlayed} games · {entry.wins} wins</small></span>
+  <span className="ranking-identity"><strong>{entry.name}</strong><small>{snapshotFallback?`Level ${level.level} · ${level.title} · game totals unavailable`: `Level ${level.level} · ${level.title} · ${entry.gamesPlayed} games · ${entry.wins} wins`}</small></span>
   <span className="ranking-xp">{(period==='global'?entry.xp:entry.weeklyXp).toLocaleString()}<small>{period==='global'?'Lifetime XP':'XP this week'}</small></span>
   <span className="ranking-achievements"><Medal size={15}/>{entry.achievementCount}</span>
  </Link>;
 }
 
-function RankingPanel({data,loading,error,period,currentId,q}:{data:LeaderboardData|undefined;loading:boolean;error:boolean;period:'global'|'weekly';currentId:string|null;q:string}){
+function RankingPanel({data,loading,error,period,currentId,q,snapshotFallback=false}:{data:(LeaderboardData&{snapshotFallback?:boolean})|undefined;loading:boolean;error:boolean;period:'global'|'weekly';currentId:string|null;q:string;snapshotFallback?:boolean}){
  if(loading)return <div className="ranking-loading" role="status" aria-label="Loading leaderboard">{Array.from({length:5},(_,i)=><i key={i}/>)}</div>;
- if(error)return <p role="alert" className="notice">Rankings are temporarily unavailable.</p>;
+ if(error)return <p role="alert" className="notice">{period==='weekly'?'Weekly rankings are unavailable until weekly XP tracking is enabled in the database.':'Rankings are temporarily unavailable. Sign in to view the players available in your saved game data.'}</p>;
  if(!data?.rows.length)return <div className="empty-state panel"><Trophy size={36}/><h2>No rankings yet</h2><p>{period==='weekly'?'Play games this week to start this competition.':'Play a game to claim a place among the Verse players.'}</p><Link className="button" to="/games">Explore games<ArrowRight size={15}/></Link></div>;
  const rows=data.rows.filter(entry=>entry.name.toLowerCase().includes(q.toLowerCase()));
  if(!rows.length)return <div className="empty-state panel"><Trophy size={36}/><h2>No matching players</h2><p>Try a different player name.</p></div>;
  const podium=rows.slice(0,3),rest=rows.slice(3);
  return <>
-  <ol className="player-podium" aria-label="Top three players">{podium.map((entry,i)=><li key={entry.id} className={`player-podium-card podium-${i+1}`}><span className="podium-crown">{i===0?<Crown size={20}/>:<Trophy size={18}/>}#{entry.rank}</span><Link to="/players/$playerId" params={{playerId:entry.id}} className="podium-player-link"><span className="podium-player-avatar">{entry.avatar}</span><strong>{entry.name}</strong></Link><span className="podium-player-level">LEVEL {levelInfo(entry.xp).level}</span><b>{(period==='global'?entry.xp:entry.weeklyXp).toLocaleString()} XP</b><small>{entry.gamesPlayed} games · {entry.wins} wins · {entry.achievementCount} achievements</small></li>)}</ol>
-  <div className="ranking-list" aria-label="Leaderboard rankings">{rest.map(entry=><PlayerLink key={entry.id} entry={entry} period={period} currentId={currentId}/>)}</div>
+  {snapshotFallback&&<p className="notice">Showing players from your saved profile snapshot. Global ranks use lifetime XP; detailed game totals and public profiles need the leaderboard database functions.</p>}
+  <ol className="player-podium" aria-label="Top players">{podium.map((entry,i)=><li key={entry.id} className={`player-podium-card podium-${i+1}`}><span className="podium-crown">{i===0?<Crown size={20}/>:<Trophy size={18}/>}#{entry.rank}</span><Link to="/players/$playerId" params={{playerId:entry.id}} className="podium-player-link"><span className="podium-player-avatar">{entry.avatar}</span><strong>{entry.name}</strong></Link><span className="podium-player-level">LEVEL {levelInfo(entry.xp).level}</span><b>{(period==='global'?entry.xp:entry.weeklyXp).toLocaleString()} XP</b><small>{snapshotFallback?`${entry.achievementCount} achievements · lifetime XP ranking`:`${entry.gamesPlayed} games · ${entry.wins} wins · ${entry.achievementCount} achievements`}</small></li>)}</ol>
+  <div className="ranking-list" aria-label="Leaderboard rankings">{rest.map(entry=><PlayerLink key={entry.id} entry={entry} period={period} currentId={currentId} snapshotFallback={snapshotFallback}/>)}</div>
  </>;
 }
 
 export function LeaderboardPage({game='all',q='',view='global',period='global',onFilter}:Props){
- const {state,player}=useVerse(),selected=(view==='weekly'||period==='weekly'?'weekly':view==='mine'?'mine':view==='scores'?'scores':'global') as View;
- const rankings=useRankings(player?.id??null);
+ const {state,player,ready}=useVerse(),selected=(view==='weekly'||period==='weekly'?'weekly':view==='mine'?'mine':view==='scores'?'scores':'global') as View;
+ const rankings=useRankings(player?.id??null,state.players,ready);
  const scores=new Map<string,ScoreRow>();
  state.results.filter(r=>game==='all'||r.game===game).forEach(r=>{
   if(r.player==='guest')return;
@@ -66,7 +67,7 @@ export function LeaderboardPage({game='all',q='',view='global',period='global',o
    {selected==='weekly'&&<p className="ranking-period">{periodStart?`Current competition · week of ${periodStart} (UTC)`:'Current UTC weekly competition'}</p>}
    {player&&selectedData?.currentPlayer&&<div className="your-rank panel"><span className="your-rank-avatar">{player.avatar}</span><div><span className="section-kicker">YOUR POSITION</span><strong>#{selectedData.currentPlayer.rank}<small> · {selectedData.currentPlayer.weeklyXp.toLocaleString()} XP this week</small></strong></div><Link to="/players/$playerId" params={{playerId:player.id}} className="button small">My profile<ArrowRight size={14}/></Link></div>}
    <label className="search-box leaderboard-search"><Search size={16}/><input aria-label="Search ranked players" value={q} onChange={e=>onFilter(game,e.target.value,selected,selected==='weekly'?'weekly':'global')} placeholder="Search players…"/></label>
-   <RankingPanel data={selectedData} loading={previewLoading} error={previewError} period={selected==='weekly'?'weekly':'global'} currentId={player?.id??null} q={q}/>
+   <RankingPanel data={selectedData} loading={previewLoading} error={previewError} period={selected==='weekly'?'weekly':'global'} currentId={player?.id??null} q={q} snapshotFallback={selected==='global'&&Boolean(rankings.global.data?.snapshotFallback)}/>
   </>}
  </div>;
 }

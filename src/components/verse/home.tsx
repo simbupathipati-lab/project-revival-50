@@ -56,8 +56,8 @@ export function ChallengeCards({all = false}: {all?: boolean}) {
 }
 
 export function Home() {
-  const {state, player} = useVerse();
-  const rankings=useRankings(player?.id??null),topPlayers=rankings.global.data?.rows.slice(0,3)??[];
+  const {state, player, ready} = useVerse();
+  const rankings=useRankings(player?.id??null,state.players,ready),topPlayers=rankings.global.data?.rows.slice(0,3)??[];
   const level=levelInfo(player?.xp??0);
   const best = state.results.reduce((n, r) => Math.max(n, r.score), 0);
   const [first, ...rest] = BRAND_NAME.split(' ');
@@ -91,7 +91,7 @@ export function Home() {
       <Reveal><ChallengeCards/></Reveal>
     </section>
     <Reveal><div className="home-bottom-grid">
-      <section className="panel leaderboard-preview"><div className="section-header"><h2><Trophy size={21} className="amber-text"/>Hall of fame</h2><Link to="/leaderboard" className="text-link">View all<ArrowUpRight size={14}/></Link></div><span className="local-caption">ALL-TIME TOP PLAYERS</span>{rankings.global.isPending?<div className="mini-ranks loading-ranks" role="status" aria-label="Loading player rankings"><i/><i/><i/></div>:rankings.global.isError?<p role="alert" className="notice">Player rankings are temporarily unavailable.</p>:topPlayers.length?<div className="mini-ranks">{topPlayers.map((entry,i)=><Link to="/players/$playerId" params={{playerId:entry.id}} key={entry.id}><span>0{i+1}</span><strong><i>{entry.avatar}</i>{entry.name}</strong><b>{entry.xp.toLocaleString()} XP</b></Link>)}</div>:<div className="mini-empty"><Trophy size={32}/><h3>A legend starts with you.</h3><p>No ranked players yet. Play games to claim a place.</p><Link to="/games">Make your first move<ArrowRight size={14}/></Link></div>}</section>
+      <section className="panel leaderboard-preview"><div className="section-header"><h2><Trophy size={21} className="amber-text"/>Hall of fame</h2><Link to="/leaderboard" className="text-link">View all<ArrowUpRight size={14}/></Link></div><span className="local-caption">ALL-TIME TOP PLAYERS</span>{rankings.global.isPending?<div className="mini-ranks loading-ranks" role="status" aria-label="Loading player rankings"><i/><i/><i/></div>:rankings.global.isError?<p role="alert" className="notice">Sign in to see rankings from saved player profiles.</p>:topPlayers.length?<div className="mini-ranks">{topPlayers.map((entry,i)=><Link to="/players/$playerId" params={{playerId:entry.id}} key={entry.id}><span>0{i+1}</span><strong><i>{entry.avatar}</i>{entry.name}</strong><b>{entry.xp.toLocaleString()} XP</b></Link>)}</div>:<div className="mini-empty"><Trophy size={32}/><h3>A legend starts with you.</h3><p>No ranked players yet. Play games to claim a place.</p><Link to="/games">Make your first move<ArrowRight size={14}/></Link></div>}</section>
       <section className="panel"><div className="section-header"><h2><Medal size={21} className="purple-text"/>Chase greatness</h2><Link to="/achievements" className="text-link">All badges<ArrowUpRight size={14}/></Link></div><p className="panel-subtitle">Small wins. Legendary achievements.</p><div className="badge-row">{achievements.slice(0, 3).map(a => <div key={a.id} className={player?.unlocked.includes(a.id) ? 'badge earned' : 'badge'}><span>{a.icon}</span><strong>{a.name}</strong><small>{player?.unlocked.includes(a.id) ? 'UNLOCKED' : 'LOCKED'}</small></div>)}</div><Link to="/achievements" className="badge-note">Your next milestone is just one game away<ChevronRight size={14}/></Link></section>
     </div></Reveal>
     <Reveal><section className="announcement"><span className="announcement-icon"><Zap size={22}/></span><div><span className="section-kicker">TRANSMISSION FROM THE VERSE</span><h3>{state.admin.announcement}</h3></div><Link to={player ? '/profile' : '/register'} className="button secondary">{player ? 'Your journey' : 'Join the adventure'}<ArrowUpRight size={15}/></Link></section></Reveal>

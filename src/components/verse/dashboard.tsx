@@ -12,7 +12,7 @@ import {useRankings} from './player-data';
 
 export function ProfilePage() {
   const {player, state, customizeProfile, ready} = useVerse();
-  const rankings=useRankings(player?.id??null);
+  const rankings=useRankings(player?.id??null,state.players,ready);
   const profileQuery=useQuery({queryKey:['public-player-profile',player?.id],queryFn:()=>player?publicPlayerProfile({data:{playerId:player.id}}):Promise.reject(new Error('Sign in to view profile data.')),enabled:!!player,staleTime:60_000});
   const [editing, setEditing] = useState(false), [name, setName] = useState(''), [avatar, setAvatar] = useState(''), [featured,setFeatured]=useState<string[]>([]),[saving,setSaving]=useState(false),[error, setError] = useState(''), [more, setMore] = useState(false);
   if (!ready) return <PageSkeleton/>;
