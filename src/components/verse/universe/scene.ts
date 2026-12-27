@@ -1,9 +1,9 @@
-// The 3D universe behind the interface: flowing particles, drifting structures and the energy core.
+// The 3D universe behind the interface: flowing particles, drifting structures, the energy core and dimensional rifts.
 // Loaded lazily in the browser only (see background.tsx); never import this file from server-rendered code.
 import {
   AdditiveBlending, AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture, Color, EdgesGeometry, FogExp2, Group,
   IcosahedronGeometry, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry,
-  PerspectiveCamera, PointLight, Points, Scene, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, TetrahedronGeometry, TorusGeometry,
+  PerspectiveCamera, PlaneGeometry, PointLight, Points, Scene, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, TetrahedronGeometry, TorusGeometry,
   Vector3, WebGLRenderer, type Material, type Object3D,
 } from 'three';
 
@@ -188,6 +188,88 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
   const orbitA = new PointLight(colors[0], 90, 30, 1.5), orbitB = new PointLight(colors[2], 90, 30, 1.5); core.add(orbitA, orbitB);
   core.position.set(10, 5, -16);
 
+  // Dimensional rifts: glowing cracks tear across space, a portal to another dimension swirls open at their centre, then both close and reappear elsewhere.
+  const RIFT_VERTEX = 'attribute float aT; attribute float aS; varying vec2 vUv; varying float vT; varying float vS; void main(){ vUv = uv; vT = aT; vS = aS; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+  const crackGeometry = () => {
+    const P: number[] = [], T: number[] = [], S: number[] = [];
+    const arm = (x: number, y: number, heading: number, length: number, width: number, start: number, depth: number) => {
+      const n = 5 + Math.floor(length * 2.2); let px = x, py = y, t = start, angle = heading, ox = -Math.sin(angle), oy = Math.cos(angle);
+      for (let i = 0; i < n; i++) {
+        angle += (rand() - 0.5) * 1.15;
+        const step = length / n * (0.6 + rand() * 0.8), nx = px + Math.cos(angle) * step, ny = py + Math.sin(angle) * step;
+        const w0 = width * (1 - i / n) + 0.02, w1 = width * (1 - (i + 1) / n) + 0.02, qx = -Math.sin(angle), qy = Math.cos(angle), t1 = t + step;
+        P.push(px + ox * w0, py + oy * w0, 0, px - ox * w0, py - oy * w0, 0, nx + qx * w1, ny + qy * w1, 0, px - ox * w0, py - oy * w0, 0, nx - qx * w1, ny - qy * w1, 0, nx + qx * w1, ny + qy * w1, 0);
+        T.push(t, t, t1, t, t1, t1); S.push(1, -1, 1, -1, -1, 1);
+        if (depth < 2 && rand() < 0.32) arm(nx, ny, angle + (rand() < 0.5 ? 1 : -1) * (0.5 + rand() * 0.7), length * 0.5 * (1 - i / n) + 0.5, w1 * 0.75, t1, depth + 1);
+        px = nx; py = ny; t = t1; ox = qx; oy = qy;
+      }
+    };
+    const arms = 3 + Math.floor(rand() * 2), base = rand() * 6.283;
+    for (let k = 0; k < arms; k++) arm(0, 0, base + k * 6.283 / arms + (rand() - 0.5) * 0.7, 4 + rand() * 3.5, 0.2, 0, 0);
+    const longest = T.reduce((m, v) => Math.max(m, v), 1);
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(new Float32Array(P), 3));
+    geometry.setAttribute('aT', new BufferAttribute(new Float32Array(T.map(v => v / longest)), 1));
+    geometry.setAttribute('aS', new BufferAttribute(new Float32Array(S), 1));
+    return geometry;
+  };
+  const portalGeometry = new PlaneGeometry(2, 2);
+  const riftGroup = new Group(); scene.add(riftGroup);
+  const rifts = [{period: 11, offset: 2.5}, {period: 13.5, offset: 5}, {period: 16, offset: 9}].slice(0, options.tier === 'low' ? 2 : 3).map((timing, i) => {
+    const node = new Group();
+    const uni = {uTime: uniforms.uTime, uOpen: {value: 0}, uGrow: {value: 0}, uFade: {value: 0}, uGain: {value: 1}, uSeed: {value: rand() * 6.283}, uA: {value: colors[i % 3] ?? colors[0]}, uB: {value: colors[(i + 1) % 3] ?? colors[1]}};
+    const crack = new Mesh(crackGeometry(), new ShaderMaterial({uniforms: uni, vertexShader: RIFT_VERTEX, transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending, fragmentShader: /* glsl */ `
+      uniform float uTime; uniform float uGrow; uniform float uFade; uniform float uGain; uniform vec3 uA; varying float vT; varying float vS;
+      void main(){
+        float a = abs(vS), hot = smoothstep(0.3, 0.06, a), halo = pow(1.0 - a, 2.0);
+        float shown = smoothstep(uGrow, uGrow - 0.05, vT), tip = smoothstep(0.12, 0.0, uGrow - vT) * step(uGrow, 1.0);
+        float flicker = 0.82 + 0.18 * sin(uTime * 31.0 + vT * 47.0);
+        gl_FragColor = vec4(uA * halo * 1.25 + vec3(1.0) * (hot + tip * halo), (halo * 0.75 + hot) * shown * uFade * flicker * uGain);
+      }`}));
+    const portal = new Mesh(portalGeometry, new ShaderMaterial({uniforms: uni, vertexShader: RIFT_VERTEX, transparent: true, depthWrite: false, depthTest: false, fragmentShader: /* glsl */ `
+      uniform float uTime; uniform float uOpen; uniform float uGain; uniform float uSeed; uniform vec3 uA; uniform vec3 uB; varying vec2 vUv;
+      void main(){
+        vec2 p = vUv * 2.0 - 1.0; float r = length(p), ang = atan(p.y, p.x), t = mod(uTime, 600.0);
+        float x = r / max(uOpen * 0.7, 0.001);
+        float inside = smoothstep(1.0, 0.9, x);
+        float swirl = sin(ang * 3.0 + log(x + 0.06) * 5.5 - t * 2.4 + uSeed), fine = sin(ang * 8.0 - x * 11.0 + t * 1.6 - uSeed);
+        vec3 col = mix(uB * 0.1, uB, smoothstep(-0.1, 1.0, swirl) * x) * (0.25 + 0.75 * x);
+        col += uA * smoothstep(0.55, 1.0, fine) * x * 0.55;
+        col += vec3(1.0) * smoothstep(0.93, 1.0, swirl) * x * x * 0.5;
+        col *= inside;
+        float wobble = sin(ang * 9.0 + t * 3.0 + uSeed) * 0.02 + sin(ang * 23.0 - t * 5.0) * 0.012;
+        float rim = exp(-pow((x - 1.0 + wobble) / 0.04, 2.0));
+        float outer = exp(-max(x - 1.0, 0.0) * 5.0) * step(1.0, x) * 0.5;
+        col += (uA * 1.3 + vec3(0.7)) * rim + uA * outer;
+        float alpha = clamp(inside * 0.92 + rim + outer, 0.0, 1.0) * smoothstep(0.0, 0.2, uOpen) * smoothstep(1.0, 0.86, r);
+        gl_FragColor = vec4(col, alpha * uGain);
+      }`}));
+    crack.renderOrder = 1; portal.renderOrder = 2; crack.frustumCulled = false; portal.scale.setScalar(3);
+    node.add(crack, portal); riftGroup.add(node);
+    return {node, uni, cycle: -1, side: i % 2 ? -1 : 1, ...timing};
+  });
+  const placeRift = (rift: (typeof rifts)[number]) => {
+    const z = -8 - rand() * 12, halfH = Math.tan(55 * Math.PI / 360) * (14 - z), halfW = halfH * window.innerWidth / Math.max(1, window.innerHeight);
+    rift.side = -rift.side;
+    rift.node.position.set(rift.side * (0.28 + rand() * 0.5) * halfW, (rand() - 0.5) * 1.5 * halfH, z);
+    rift.node.rotation.set((rand() - 0.5) * 0.5, (rand() - 0.5) * 0.7, rand() * 6.283);
+    rift.node.scale.setScalar((0.75 + rand() * 0.5) * Math.min(1, 0.55 + halfW / 22));
+  };
+  const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+  function updateRifts() {
+    for (const rift of rifts) {
+      const at = time + rift.offset, cycle = Math.floor(at / rift.period), l = at - cycle * rift.period;
+      if (cycle !== rift.cycle) { rift.cycle = cycle; placeRift(rift); }
+      const o = clamp01((l - 0.5) / 1.1) - 1, close = clamp01((l - 6) / 1);
+      rift.uni.uGrow.value = clamp01(l / 0.7) * 1.06;
+      rift.uni.uOpen.value = (1 + 2.70158 * o * o * o + 1.70158 * o * o) * (1 - close * close) * (1 + Math.sin(time * 2 + rift.offset) * 0.025);
+      rift.uni.uFade.value = 1 - clamp01((l - 6.6) / 1);
+      rift.uni.uGain.value = quiet ? 0.3 : 0.9;
+      rift.node.visible = l < 7.7;
+      rift.node.rotation.z += 0.0006;
+    }
+  }
+
   // State driven from outside and from input.
   let motion = options.motion, quiet = false, disposed = false, frame = 0, raf = 0, last = performance.now(), time = 0;
   let warp = 0, yawTarget = 0, yaw = 0, zoomTarget = 14, scroll = window.scrollY, smoothScroll = scroll;
@@ -250,6 +332,7 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
     }
     cursorLight.position.set(mouse.sx * 14, mouse.sy * 9, 6);
     placeCore(dt);
+    updateRifts();
     plasma.rotation.y += dt * 0.2; plasma.rotation.x += dt * 0.07;
     rings.forEach((ring, i) => { ring.rotation.x += dt * (0.22 + i * 0.09); ring.rotation.y += dt * (0.16 - i * 0.05); });
     halo.rotation.y += dt * 0.12; halo.rotation.x = 1.25 + mouse.sy * 0.18; halo.rotation.z = mouse.sx * 0.18;
@@ -304,6 +387,7 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
       plasmaUniforms.uA.value = colors[0]; plasmaUniforms.uB.value = colors[1]; plasmaUniforms.uC.value = colors[2]; coreLight.color.copy(colors[1]); auraMaterial.color.copy(colors[1]);
       sparkMaterial.uniforms['uColor']!.value = colors[0]; sparkMaterial.uniforms['uColor2']!.value = colors[2];
       cursorLight.color.copy(colors[0]); orbitA.color.copy(colors[0]); orbitB.color.copy(colors[2]);
+      rifts.forEach((rift, i) => { rift.uni.uA.value = colors[i % 3] ?? colors[0]; rift.uni.uB.value = colors[(i + 1) % 3] ?? colors[1]; });
       if (!motion) request();
     },
     setMotion(value) {
