@@ -725,7 +725,16 @@ html[data-fx="on"] .platform .core-fallback{opacity:0}
 .platform .featured-picker button i{font-style:normal;font-size:17px}
 .platform .featured-picker button.selected{border-color:var(--cyan);background:rgb(34 227 255 / .12);color:#fff}
 .platform .profile-achievement-grid{margin-bottom:26px}
+.platform .information-page{max-width:980px}
+.platform .information-copy{display:grid;gap:16px;line-height:1.8;color:var(--soft)}
+.platform .information-copy h2{font-family:var(--font-display);font-size:21px;color:var(--text);margin-top:7px}
+.platform .information-copy p{max-width:760px;font-size:14px}
+.platform .information-copy a:not(.button){color:var(--cyan);text-decoration:underline;text-underline-offset:3px}
+.platform .information-copy .button{justify-self:start;margin-top:7px}
+.platform .information-email{display:inline-flex;align-items:center;gap:10px;font-size:clamp(16px,3vw,22px);overflow-wrap:anywhere}
+.platform footer .footer-links{flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:700px){
+ .platform footer .footer-links{justify-content:flex-start;margin-left:0}
  .platform .player-podium{gap:6px;align-items:stretch}
  .platform .player-podium-card,.platform .player-podium-card.podium-1{padding:14px 5px;gap:6px;border-radius:14px}
  .platform .podium-crown{font-size:12px}.platform .podium-crown svg{width:14px}

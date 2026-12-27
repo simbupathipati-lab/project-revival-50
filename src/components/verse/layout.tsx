@@ -2,7 +2,7 @@ import {Link, useRouterState} from '@tanstack/react-router';
 import {Gamepad2, House, Trophy, Medal, UserRound, Settings, Shield, ArrowUpRight, Menu, X, LogOut, Orbit, Volume2, VolumeX} from 'lucide-react';
 import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {useVerse} from './store';
-import {levelInfo} from '@/lib/verse/data';
+import {BRAND_NAME, levelInfo} from '@/lib/verse/data';
 import {UniverseBackground} from './universe/background';
 import {usePointerFx, useInterfaceSound} from './universe/fx';
 import './premium.css';
@@ -19,8 +19,8 @@ const dockNav = nav.filter(n => n.to !== '/challenges');
 const isActive = (to: string, pathname: string) => to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
 
 export function Brand() {
-  const {state} = useVerse();
-  return <Link to="/" className="brand"><span className="brand-symbol"><Gamepad2 size={22}/></span><span>{state.admin.brand.split(' ')[0]} <b>{state.admin.brand.split(' ').slice(1).join(' ')}</b><small>YOUR NEXT LEVEL STARTS HERE</small></span></Link>;
+  const [first, ...rest] = BRAND_NAME.split(' ');
+  return <Link to="/" className="brand"><span className="brand-symbol"><Gamepad2 size={22}/></span><span>{first} <b>{rest.join(' ')}</b><small>YOUR NEXT LEVEL STARTS HERE</small></span></Link>;
 }
 
 export function Layout({children}: {children: ReactNode}) {
@@ -73,7 +73,7 @@ export function Layout({children}: {children: ReactNode}) {
       {state.admin.maintenance && !['/admin', '/login', '/register', '/auth/callback'].includes(pathname)
         ? <div className="empty-state"><Shield size={44}/><h1>Taking a quick pit stop</h1><p>The Verse is in maintenance mode.</p><p>We will be back shortly. Your progress is safe.</p>{state.isAdmin && <Link to="/admin" className="button">Open administration</Link>}</div>
         : children}
-      <footer><Brand/><p>Six worlds. One universe. Endless possibilities.</p><div><Link to="/achievements">Achievements</Link><Link to="/settings">Settings</Link>{state.isAdmin && <Link to="/admin">Administration</Link>}<span>© {new Date().getFullYear()} AKHIL VERSE</span></div><small>Signed-in progress is saved across devices · Browser-played scores are not cheat-verified.</small></footer>
+      <footer><Brand/><p>Six worlds. One universe. Endless possibilities.</p><div className="footer-links"><Link to="/about">About Us</Link><Link to="/contact">Contact Us</Link><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms &amp; Conditions</Link><Link to="/achievements">Achievements</Link><Link to="/settings">Settings</Link>{state.isAdmin && <Link to="/admin">Administration</Link>}<span>© {new Date().getFullYear()} {BRAND_NAME}</span></div><small>Signed-in progress is saved across devices · Browser-played scores are not cheat-verified.</small></footer>
     </main>
   </div>;
 }

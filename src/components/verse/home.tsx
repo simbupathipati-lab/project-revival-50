@@ -1,6 +1,6 @@
 import {Link} from '@tanstack/react-router';
 import {ArrowRight, Play, Gamepad2, Zap, Trophy, Flame, Clock, ChevronRight, Medal, ArrowUpRight, Compass, Check} from 'lucide-react';
-import {games, achievements,levelInfo} from '@/lib/verse/data';
+import {BRAND_NAME, games, achievements,levelInfo} from '@/lib/verse/data';
 import {gameStyle} from '@/lib/verse/presentation';
 import {useVerse, challengeConfig} from './store';
 import {GameIcon, Reveal, ResetCountdown} from './universe/fx';
@@ -60,7 +60,7 @@ export function Home() {
   const rankings=useRankings(player?.id??null),topPlayers=rankings.global.data?.rows.slice(0,3)??[];
   const level=levelInfo(player?.xp??0);
   const best = state.results.reduce((n, r) => Math.max(n, r.score), 0);
-  const [first = 'AKHIL', ...rest] = state.admin.brand.split(' ');
+  const [first, ...rest] = BRAND_NAME.split(' ');
   return <div className="home-content">
     <section className="hero">
       <div className="hero-copy">

@@ -4,6 +4,8 @@ const time={url:'/artwork/akhil-time.png'};
 const color={url:'/artwork/akhil-color.png'};
 const shadow={url:'/artwork/akhil-shadow.png'};
 const survivor={url:'/artwork/akhil-survivor.png'};
+export const BRAND_NAME='Akhil Verse';
+export const CONTACT_EMAIL='simbupathipati@gmail.com';
 export const games = [
  {id:'gravity',name:'Gravity Flip',category:'Arcade',color:'#00d9ff',image:gravity.url,tag:'FAN FAVORITE',description:'Defy gravity. Dodge danger. Go further.',detail:'Run through an endless neon tunnel. Switch between floor and ceiling, collect coins and energy, and protect your three lives.',controls:'SPACE / W to flip · A / D to shift · ESC to pause'},
  {id:'detective',name:'Detective Case Files',category:'Mystery',color:'#f2b653',image:detective.url,tag:'STORY DRIVEN',description:'Every clue tells a story. Find the truth.',detail:'Explore original fictional crime scenes, collect evidence and interview suspects. Connect the clues and submit a reasoned accusation.',controls:'Click markers to examine · E next clue · zoom for hidden details · ENTER to confirm · ESC to pause'},
@@ -29,7 +31,7 @@ export const achievements = [
 export function achievementRarity(id:string){return id==='explorer'||id==='streak7'?'Legendary':id==='veteran'||id==='level5'||id==='streak3'?'Epic':['gravity','detective','time','color','shadow','survivor','perfect'].includes(id)?'Rare':'Common';}
 /** 500 XP per level; the title changes as the player climbs. */
 export function levelInfo(xp:number){const safe=Math.max(0,Math.floor(xp)),level=Math.floor(safe/500)+1;return {level,into:safe%500,need:500,title:level>=20?'Legend':level>=10?'Champion':level>=5?'Veteran':level>=3?'Challenger':'Explorer'};}
-export function meta(title:string,description:string){return {meta:[{title:`${title} | AKHIL VERSE`},{name:'description',content:description},{property:'og:title',content:`${title} | AKHIL VERSE`},{property:'og:description',content:description},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]};}
+export function meta(title:string,description:string){return {meta:[{title:`${title} | ${BRAND_NAME}`},{name:'description',content:description},{property:'og:title',content:`${title} | ${BRAND_NAME}`},{property:'og:description',content:description},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]};}
 export function localDate(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 
 export const gameInstructions:Record<GameId,string>={

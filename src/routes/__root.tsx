@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { VerseProvider } from "@/components/verse/store";
 import { Layout } from "@/components/verse/layout";
+import { BRAND_NAME } from "@/lib/verse/data";
 
 import appCss from "../styles.css?url";
 
@@ -86,10 +87,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "AKHIL VERSE" },
+      { title: BRAND_NAME },
       { name: "description", content: "Six extraordinary games. One epic gaming universe." },
       { name: "author", content: "Akhil" },
-      { property: "og:title", content: "AKHIL VERSE" },
+      { property: "og:title", content: BRAND_NAME },
       { property: "og:description", content: "Six extraordinary games. One epic gaming universe." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
