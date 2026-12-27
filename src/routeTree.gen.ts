@@ -23,7 +23,6 @@ import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticate
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as GamesIndexRouteImport } from './routes/games/index'
 import { Route as GamesGameIdRouteImport } from './routes/games/$gameId'
-import { Route as Char126oauthInitiateRouteImport } from './routes/~oauth/initiate'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -94,11 +93,6 @@ const GamesGameIdRoute = GamesGameIdRouteImport.update({
   path: '/$gameId',
   getParentRoute: () => GamesRoute,
 } as any)
-const Char126oauthInitiateRoute = Char126oauthInitiateRouteImport.update({
-  id: '/~oauth/initiate',
-  path: '/~oauth/initiate',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -113,7 +107,6 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AuthenticatedProfileRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/games/$gameId': typeof GamesGameIdRoute
-  '/~oauth/initiate': typeof Char126oauthInitiateRoute
   '/games/': typeof GamesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -128,7 +121,6 @@ export interface FileRoutesByTo {
   '/profile': typeof AuthenticatedProfileRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/games/$gameId': typeof GamesGameIdRoute
-  '/~oauth/initiate': typeof Char126oauthInitiateRoute
   '/games': typeof GamesIndexRoute
 }
 export interface FileRoutesById {
@@ -146,7 +138,6 @@ export interface FileRoutesById {
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/games/$gameId': typeof GamesGameIdRoute
-  '/~oauth/initiate': typeof Char126oauthInitiateRoute
   '/games/': typeof GamesIndexRoute
 }
 export interface FileRouteTypes {
@@ -164,7 +155,6 @@ export interface FileRouteTypes {
     | '/profile'
     | '/auth/callback'
     | '/games/$gameId'
-    | '/~oauth/initiate'
     | '/games/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -179,7 +169,6 @@ export interface FileRouteTypes {
     | '/profile'
     | '/auth/callback'
     | '/games/$gameId'
-    | '/~oauth/initiate'
     | '/games'
   id:
     | '__root__'
@@ -196,7 +185,6 @@ export interface FileRouteTypes {
     | '/_authenticated/profile'
     | '/auth/callback'
     | '/games/$gameId'
-    | '/~oauth/initiate'
     | '/games/'
   fileRoutesById: FileRoutesById
 }
@@ -211,7 +199,6 @@ export interface RootRouteChildren {
   RegisterRoute: typeof RegisterRoute
   SettingsRoute: typeof SettingsRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
-  Char126oauthInitiateRoute: typeof Char126oauthInitiateRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -314,13 +301,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GamesGameIdRouteImport
       parentRoute: typeof GamesRoute
     }
-    '/~oauth/initiate': {
-      id: '/~oauth/initiate'
-      path: '/~oauth/initiate'
-      fullPath: '/~oauth/initiate'
-      preLoaderRoute: typeof Char126oauthInitiateRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -360,7 +340,6 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterRoute: RegisterRoute,
   SettingsRoute: SettingsRoute,
   AuthCallbackRoute: AuthCallbackRoute,
-  Char126oauthInitiateRoute: Char126oauthInitiateRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
