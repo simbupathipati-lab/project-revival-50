@@ -15,6 +15,7 @@ const nav = [
   {to: '/leaderboard', label: 'Leaderboard', short: 'Ranks', icon: Trophy},
   {to: '/profile', label: 'My Profile', short: 'Profile', icon: UserRound},
 ] as const;
+const dockNav = nav.filter(n => n.to !== '/challenges');
 const isActive = (to: string, pathname: string) => to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
 
 export function Brand() {
@@ -62,9 +63,9 @@ export function Layout({children}: {children: ReactNode}) {
       <Link to="/achievements" onClick={() => setOpen(false)}><Medal size={17}/>Achievements</Link>
       <Link to="/settings" onClick={() => setOpen(false)}><Settings size={17}/>Settings</Link>
       {state.isAdmin && <Link to="/admin" onClick={() => setOpen(false)}><Shield size={17}/>Administration</Link>}
-      {!player && <Link to="/login" onClick={() => setOpen(false)}><UserRound size={17}/>Log in</Link>}
+      {!player && <><Link to="/login" onClick={() => setOpen(false)}><UserRound size={17}/>Log in</Link><Link to="/register" onClick={() => setOpen(false)}><ArrowUpRight size={17}/>Join the Verse</Link></>}
     </nav>}
-    <nav className="dock" aria-label="Quick navigation">{nav.map(n => { const active = isActive(n.to, pathname); return <Link key={n.to} to={n.to} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}><n.icon size={19}/><span>{n.short}</span></Link>; })}</nav>
+    <nav className="dock" aria-label="Quick navigation">{dockNav.map(n => { const active = isActive(n.to, pathname); return <Link key={n.to} to={n.to} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}><n.icon size={19}/><span>{n.to === '/leaderboard' ? 'Leaderboard' : n.to === '/profile' ? 'Profile' : n.short}</span></Link>; })}</nav>
     <main id="main" className="verse-main">
       {error && <div role="alert" className="notice">{error}<button className="text-link" onClick={retry}>Retry saving or loading</button></div>}
       {pending && <p role="status" className="notice saving-note">Launching🚀</p>}
