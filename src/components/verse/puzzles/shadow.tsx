@@ -13,7 +13,7 @@ function Outline({ shadow, className, style }: { shadow: Shadow; className?: str
   return <svg viewBox="0 0 160 160" className={className} style={style} aria-hidden="true"><path d={shadow.path} fill={shadow.stroke ? "none" : "currentColor"} stroke="currentColor" strokeWidth={shadow.stroke ? 6 : 2} strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
-export function ShadowGame({ difficulty, mode, paused, end, sound }: GameProps) {
+export function ShadowGame({ difficulty, mode, paused, end, sound, cue }: GameProps) {
   const level = ["Easy", "Medium", "Hard", "Expert"].indexOf(difficulty), sceneCount = [2, 3, 4, 5][level] ?? 2, hintLimit = difficulty === "Expert" ? 1 : 3;
   const [seed] = useState(randomSeed);
   // Each room: which scene, where its shadows hide, and how each silhouette is turned.
@@ -37,18 +37,19 @@ export function ShadowGame({ difficulty, mode, paused, end, sound }: GameProps) 
     if (paused || answer || ended.current || !question) return;
     const ok = name === right, nextStreak = ok ? streak + 1 : 0;
     setAnswer(name); setStreak(nextStreak); setScore((s) => Math.max(0, s + shadowPoints(ok, nextStreak, usedHint)));
-    if (ok) { setCorrect((n) => n + 1); sound(750); } else { setLives((l) => Math.max(0, l - 1)); sound(100); }
+    if (ok) { setCorrect((n) => n + 1); sound(750); cue("correct"); } else { setLives((l) => Math.max(0, l - 1)); sound(100); cue("wrong"); }
   };
   const next = () => {
     if (paused || !answer || ended.current || !question) return;
     if (shadowRoundOver(mode, index, total, lives)) { ended.current = true; end({ score, won: index === total - 1 && (mode !== "Survival" || lives > 0), perfect: correct === total && hints === 0, metric: correct }); return; }
     setIndex((i) => i + 1); setAnswer(null); setUsedHint(false); setSelected(0);
+    cue("level");
     if (question.kind === "shadow") { setDone((d) => [...d, question.name]); setNote(done.length >= 2 ? "All three shadows named. Now connect them." : "Back to the dark. Keep searching."); }
     else { setRoomIndex((r) => r + 1); setDone([]); setSecret(false); setNote("A new room. Sweep your light across it."); }
     setQuestion(null);
   };
   const hint = () => { if (paused || answer || usedHint || hints >= hintLimit || !question) return; setHints((h) => h + 1); setUsedHint(true); sound(300); };
-  const findSecret = () => { if (paused || secret) return; setSecret(true); setScore((s) => s + 50); sound(900); setNote(`Secret evidence: a ${scene.secret.toLowerCase()} — +50. Remember who carries one.`); };
+  const findSecret = () => { if (paused || secret) return; setSecret(true); setScore((s) => s + 50); sound(900); cue("bonus"); setNote(`Secret evidence: a ${scene.secret.toLowerCase()} — +50. Remember who carries one.`); };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (paused || !question) return;

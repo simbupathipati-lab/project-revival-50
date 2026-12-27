@@ -592,3 +592,47 @@ html[data-fx="on"] .platform .core-fallback{opacity:0}
   .platform .reveal-wait{opacity:1;transform:none}
   .platform .game-card,.platform .game-card:hover{transform:none}
 }
+
+.platform .game-page .button,.platform .game-page .icon-button,.platform .game-page .game-modal-button,.platform .game-page .tube-button,.platform .game-page .shadow-options button{
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background-color .18s ease;
+}
+.platform .game-page .button:hover,.platform .game-page .icon-button:hover,.platform .game-page .game-modal-button:hover,.platform .game-page .tube-button:hover,.platform .game-page .shadow-options button:hover{
+  transform:translateY(-2px);box-shadow:0 8px 28px color-mix(in oklab,var(--game-color) 22%,transparent);
+}
+.platform .game-page .button:active,.platform .game-page .icon-button:active,.platform .game-page .game-modal-button:active,.platform .game-page .tube-button:active,.platform .game-page .shadow-options button:active{
+  transform:scale(.97);
+}
+.platform .game-page .game-start-button{animation:game-start-glow 2.8s ease-in-out infinite}
+.platform .game-page[data-phase="play"] .game-toolbar{animation:game-enter .35s ease-out both}
+.platform .game-page[data-phase="play"] .game-stage{animation:game-enter .45s cubic-bezier(.2,.8,.2,1) both}
+.platform .game-page[data-phase="result"] .result-screen{position:relative;isolation:isolate;overflow:hidden;animation:result-enter .55s cubic-bezier(.16,1,.3,1) both}
+.platform .game-page[data-phase="result"] .result-screen>*:not(.victory-particles){position:relative;z-index:1}
+.platform .victory-particles{position:absolute;z-index:0;inset:50% auto auto 50%;width:1px;height:1px;pointer-events:none}
+.platform .victory-particles i{--spark:#ffd36f;position:absolute;left:0;top:0;width:7px;height:12px;border-radius:2px;background:var(--spark);box-shadow:0 0 14px color-mix(in oklab,var(--spark) 75%,transparent);animation:victory-burst 1.25s cubic-bezier(.16,.7,.3,1) var(--delay) both}
+.platform .victory-particles i:nth-child(3n){--spark:#7de6ff}
+.platform .victory-particles i:nth-child(3n + 1){--spark:#cc9cff}
+.platform .result-feedback{max-width:600px}
+.platform .reward-chip,.platform .result-stats>div{animation:reward-pop .42s cubic-bezier(.16,1,.3,1) both}
+.platform .result-stats>div:nth-child(2){animation-delay:70ms}
+.platform .result-stats>div:nth-child(3){animation-delay:140ms}
+.platform .tube-button.complete .tube{animation:correct-pulse .6s ease-out}
+.platform .shadow-options button.correct{animation:correct-pulse .45s ease-out}
+.platform .shadow-options button.incorrect{animation:wrong-shake .3s ease-out}
+.platform .puzzle-message.is-correct{border-color:#74dcb7;color:#c6f8e2!important;animation:correct-pulse .45s ease-out}
+.platform .puzzle-message.is-wrong{border-color:#ec83a0;color:#fbbbcf!important;animation:wrong-shake .3s ease-out}
+.platform .case-solved{animation:reward-pop .55s cubic-bezier(.16,1,.3,1) both}
+.platform .game-page button:focus-visible{outline:2px solid var(--game-color);outline-offset:3px}
+.platform .game-sound-setting{display:flex;align-items:center;gap:11px;width:max-content;color:var(--soft);font-size:14px}
+.platform .game-sound-setting input{width:18px;height:18px;accent-color:var(--game-color,var(--cyan))}
+@keyframes game-enter{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes result-enter{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes game-start-glow{0%,100%{box-shadow:0 0 22px color-mix(in oklab,var(--game-color) 15%,transparent)}50%{box-shadow:0 0 34px color-mix(in oklab,var(--game-color) 38%,transparent)}}
+@keyframes victory-burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(var(--spin))}18%{opacity:1}100%{opacity:0;transform:translate(calc(var(--dx) - 50%),calc(var(--dy) - 50%)) scale(.2) rotate(calc(var(--spin) + 180deg))}}
+@keyframes reward-pop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes correct-pulse{50%{filter:brightness(1.3);transform:scale(1.025)}}
+@keyframes wrong-shake{25%,75%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){
+  .platform .game-start-button,.platform .game-page[data-phase="play"] .game-toolbar,.platform .game-page[data-phase="play"] .game-stage,.platform .game-page[data-phase="result"] .result-screen,.platform .victory-particles i,.platform .reward-chip,.platform .result-stats>div,.platform .tube-button.complete .tube,.platform .shadow-options button.correct,.platform .shadow-options button.incorrect,.platform .puzzle-message.is-correct,.platform .puzzle-message.is-wrong,.platform .case-solved{animation:none!important}
+  .platform .game-page .button,.platform .game-page .icon-button,.platform .game-page .game-modal-button,.platform .game-page .tube-button,.platform .game-page .shadow-options button{transition:none}
+  .platform .game-page .button:hover,.platform .game-page .icon-button:hover,.platform .game-page .game-modal-button:hover,.platform .game-page .tube-button:hover,.platform .game-page .shadow-options button:hover{transform:none}
+}

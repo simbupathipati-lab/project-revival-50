@@ -10,6 +10,7 @@ export type Env = {
   difficulty: number;
   mode: string;
   sound: (pitch?: number) => void;
+  cue?: (event: "correct" | "wrong" | "bonus" | "level") => void;
   end: (won: boolean, result: { score: number; perfect: boolean; metric: number }) => void;
 };
 export type Engine = { step: (dt: number) => void; draw: (ctx: CanvasRenderingContext2D) => void; action: (name: string) => void; hud: () => Hud };

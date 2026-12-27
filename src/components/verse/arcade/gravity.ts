@@ -26,7 +26,7 @@ export function createGravity(env: Env): Engine {
     if (invulnerable > 0 || shield > 0 || over) return;
     lives--; perfect = false; invulnerable = 1.8; hurtT = 0.35; shake = 8;
     fx.burst(px, y, 16, "#ff6b97", 220, 0, 3.5);
-    env.sound(95); announce("Life lost — keep going!");
+    env.sound(95); env.cue?.("wrong"); announce("Life lost — keep going!");
     if (lives <= 0) { over = true; env.end(false, { score: score(), perfect, metric: coins }); }
   };
 
@@ -36,7 +36,7 @@ export function createGravity(env: Env): Engine {
     const sp = speed();
     scroll += sp * dt; distance += (sp * dt) / 10;
     const nextLevel = Math.floor(distance / 400) + 1;
-    if (nextLevel > level) { milestones++; if (lives === levelLives) perfectLevels++; levelLives = lives; level = nextLevel; announce(`Level ${level} · Speed increased`); }
+    if (nextLevel > level) { milestones++; if (lives === levelLives) perfectLevels++; levelLives = lives; level = nextLevel; env.cue?.("level"); announce(`Level ${level} · Speed increased`); }
 
     // Momentum: accelerate toward the pressed side, coast to a stop with drag.
     const ax = (held(env.keys, "KeyD", "ArrowRight") ? 1 : 0) - (held(env.keys, "KeyA", "ArrowLeft") ? 1 : 0);
@@ -79,7 +79,7 @@ export function createGravity(env: Env): Engine {
       p.taken = true;
       if (p.type === "coin") coins++; else if (p.type === "orb") orbs++; else { shield = 5; announce("Shield active for 5 seconds"); }
       fx.burst(px, p.y, 8, p.type === "coin" ? "#f2cc58" : p.type === "orb" ? "#be83ff" : "#69ebcc", 130, 0, 2.4);
-      env.sound(760);
+      env.sound(760); env.cue?.("bonus");
     }
     hazards = hazards.filter((h) => h.x + h.w > scroll - 60);
     pickups = pickups.filter((p) => !p.taken && p.x > scroll - 40);

@@ -10,7 +10,7 @@ export function ArcadeGame(props:GameProps){const canvas=useRef<HTMLCanvasElemen
  useEffect(()=>{
  const c=canvas.current,ctx=c?.getContext('2d');if(!c||!ctx)return;
  const id=props.id;let running=true,frame=0,last=0,acc=0,lastHud=0;
- const env:Env={keys:keys.current,pointer:pointer.current,difficulty:diff(props.difficulty),mode:props.mode,sound:p=>current.current.sound(p),end:(won,r)=>{if(!running)return;running=false;current.current.end({score:Math.max(0,Math.floor(r.score)),won,perfect:r.perfect,metric:r.metric});}};
+ const env:Env={keys:keys.current,pointer:pointer.current,difficulty:diff(props.difficulty),mode:props.mode,sound:p=>current.current.sound(p),cue:event=>current.current.cue(event),end:(won,r)=>{if(!running)return;running=false;current.current.end({score:Math.max(0,Math.floor(r.score)),won,perfect:r.perfect,metric:r.metric});}};
  const engine=id==='gravity'?createGravity(env):id==='time'?createTime(env):createSurvivor(env);
  action.current=a=>{if(current.current.paused||!running)return;engine.action(a);};
  const down=(e:KeyboardEvent)=>{if(CODES.includes(e.code)){e.preventDefault();keys.current.add(e.code);if(!e.repeat){if(id==='gravity'&&['Space','KeyW','ArrowUp'].includes(e.code))action.current('flip');if(id==='time'){if(e.code==='KeyQ')action.current('rewind');if(e.code==='KeyE')action.current('freeze');if(e.code==='KeyR')action.current('fast');}if(id==='survivor'){if(e.code==='Space')action.current('special');if(e.code.startsWith('Shift'))action.current('dash');}}}};

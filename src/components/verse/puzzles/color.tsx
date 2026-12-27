@@ -57,7 +57,7 @@ function recentLayouts(): string[] {
   try { const raw: unknown = JSON.parse(window.localStorage.getItem(RECENT) ?? "[]"); return Array.isArray(raw) ? raw.filter((v): v is string => typeof v === "string") : []; } catch { return []; }
 }
 
-export function ColorGame({ difficulty, mode, paused, end, sound }: GameProps) {
+export function ColorGame({ difficulty, mode, paused, end, sound, cue }: GameProps) {
   const n = difficulty === "Easy" ? 3 : difficulty === "Medium" ? 5 : difficulty === "Hard" ? 6 : 8;
   const { state, player } = useVerse();
   // Each earlier win makes the next lab a little harder to untangle.
@@ -69,10 +69,19 @@ export function ColorGame({ difficulty, mode, paused, end, sound }: GameProps) {
     return made;
   });
   const [tubes, setTubes] = useState<Tubes>(puzzle.tubes), [selected, setSelected] = useState<number | null>(null), [history, setHistory] = useState<Tubes[]>([]);
-  const [moves, setMoves] = useState(0), [undos, setUndos] = useState(0), [message, setMessage] = useState("Select a tube, then select where to pour."), [hint, setHint] = useState<[number, number] | null>(null);
+  const [moves, setMoves] = useState(0), [undos, setUndos] = useState(0), [message, setMessage] = useState("Select a tube, then select where to pour."), [feedback, setFeedback] = useState<"correct" | "wrong" | null>(null), [hint, setHint] = useState<[number, number] | null>(null);
   const [resetClock, setResetClock] = useState(0), [anim, setAnim] = useState<Pour | null>(null), [now, setNow] = useState(0);
   const seconds = usePuzzleClock(paused, resetClock), finished = useRef(false), target = puzzle.target, timeLimit = n * 60;
-  const refs = useRef<(HTMLButtonElement | null)[]>([]), room = useRef<HTMLDivElement>(null);
+  const refs = useRef<(HTMLButtonElement | null)[]>([]), room = useRef<HTMLDivElement>(null), lastCountdown = useRef(-1);
+
+  useEffect(() => {
+    if (mode !== "Timed") { lastCountdown.current = -1; return; }
+    const remaining = timeLimit - seconds;
+    if (remaining > 0 && remaining <= 5 && remaining !== lastCountdown.current) {
+      lastCountdown.current = remaining;
+      cue("countdown");
+    }
+  }, [cue, mode, seconds, timeLimit]);
 
   const timing = useMemo(() => { const move = 300, tilt = 200, flow = 240 * (anim?.count ?? 1) + 120; return { move, tilt, flow, total: move + tilt + flow + tilt + move }; }, [anim?.count]);
   useEffect(() => {
@@ -96,12 +105,12 @@ export function ColorGame({ difficulty, mode, paused, end, sound }: GameProps) {
     if (selected === null) { if (!tubes[i]?.length) { setMessage("Choose a tube containing color first."); return; } setSelected(i); setMessage("Now choose a matching or empty destination."); return; }
     if (selected === i) { setSelected(null); return; }
     const next = pour(tubes, selected, i);
-    if (!next) { setMessage("That pour is not allowed. Match the top color and leave enough space."); setSelected(i); sound(140); return; }
+    if (!next) { setMessage("That pour is not allowed. Match the top color and leave enough space."); setFeedback("wrong"); setSelected(i); sound(140); cue("wrong"); return; }
     const a = refs.current[selected]?.getBoundingClientRect(), b = refs.current[i]?.getBoundingClientRect(), src = tubes[selected] ?? [];
     const count = src.length - (next[selected]?.length ?? 0), side = a && b && a.left > b.left ? -1 : 1;
     if (a && b) setAnim({ from: selected, to: i, color: src[src.length - 1] ?? 0, count, before: tubes.map((t) => [...t]), dx: b.left - a.left - side * a.width * 0.42, dy: b.top - a.top - a.height * 0.3, side, start: performance.now() });
     setNow(performance.now());
-    setHistory((h) => [...h, tubes.map((t) => [...t])]); setTubes(next); setMoves((m) => m + 1); setSelected(null); setHint(null); setMessage("Nice pour. Keep sorting!"); sound(620);
+    setHistory((h) => [...h, tubes.map((t) => [...t])]); setTubes(next); setMoves((m) => m + 1); setSelected(null); setHint(null); setMessage("Nice pour. Keep sorting!"); setFeedback("correct"); sound(620); cue("correct");
   };
   const showHint = () => {
     if (paused || anim) return;
@@ -161,7 +170,7 @@ export function ColorGame({ difficulty, mode, paused, end, sound }: GameProps) {
           })}
           {stream && anim && <span className="pour-stream" style={{ left: stream.left, top: stream.top, height: Math.max(0, stream.height), background: palette[anim.color] }} />}
         </div>
-        <p className="puzzle-message" role="status">{message}</p>
+        <p className={`puzzle-message ${feedback ? `is-${feedback}` : ""}`} onAnimationEnd={() => setFeedback(null)} role="status">{message}</p>
         <div className="puzzle-actions">
           <button className="button secondary small" onClick={undo} disabled={paused || !!anim || !history.length}>↶ Undo</button>
           <button className="button secondary small" onClick={showHint} disabled={paused || !!anim}>✧ Hint</button>

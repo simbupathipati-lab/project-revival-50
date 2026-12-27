@@ -78,7 +78,7 @@ export function createTime(env: Env): Engine & { probe: () => TimeProbe } {
   const checkpoint = (why: string) => {
     x = 80; y = GROUND - HALF_H; vx = 0; vy = 0; perfect = false; respawnT = 0.6;
     fx.burst(x, y, 14, PALETTE[c.theme].accent, 160);
-    announce(why); env.sound(90);
+    announce(why); env.sound(90); env.cue?.("wrong");
   };
 
   const power = (name: string) => {
@@ -158,12 +158,13 @@ export function createTime(env: Env): Engine & { probe: () => TimeProbe } {
     const onBridge = grounded && x > c.pit.x && x < c.pit.x + c.pit.w;
     if (onBridge && freeze <= 0) bridge = Math.max(0, bridge - dt * 0.5 * factor);
     if (c.plate && grounded && x > c.plate.x && x < c.plate.x + c.plate.w) { if (door <= 0) { env.sound(520); interactT = 0.3; announce("Pressure plate: the gate ahead opens briefly"); } door = c.plate.hold; }
-    if (!crystalTaken && Math.hypot(x - c.crystal.x, y - c.crystal.y) < 30) { crystalTaken = true; crystals++; energy = Math.min(100, energy + 35); score += 25; interactT = 0.3; fx.burst(c.crystal.x, c.crystal.y, 14, "#c9b8ff", 150); env.sound(880); }
+    if (!crystalTaken && Math.hypot(x - c.crystal.x, y - c.crystal.y) < 30) { crystalTaken = true; crystals++; energy = Math.min(100, energy + 35); score += 25; interactT = 0.3; fx.burst(c.crystal.x, c.crystal.y, 14, "#c9b8ff", 150); env.sound(880); env.cue?.("bonus"); }
     if (y > H + 20) checkpoint("You fell. Checkpoint restored — rewind can rebuild the bridge.");
     else if (freeze <= 0 && hazards().some(touching)) checkpoint("Checkpoint restored. Freeze time to pass hazards safely.");
     if (orb >= 1 && Math.abs(x - c.exit.x) < 26 && Math.abs(y - c.exit.y) < 34) {
       score += timeScore(t - levelStart, actions, 0, 35 + d * 10);
       env.sound(660);
+      env.cue?.("level");
       level++;
       if (level > CHAMBERS.length) { over = true; env.end(true, { score, perfect, metric: level - 1 }); return; }
       warpFrom = c.year; warp = 1.6; announce(`Chamber ${level - 1} complete!`);

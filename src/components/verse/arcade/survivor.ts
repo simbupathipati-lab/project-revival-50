@@ -70,7 +70,7 @@ export function createSurvivor(env: Env): Engine {
   const hurt = (amount: number, why?: string) => {
     if (invulnerable > 0 || shield > 0 || over) return;
     health -= amount; invulnerable = 0.8; hurtT = 0.25; shake = 7; perfect = false;
-    fx.burst(x, y - 20, 10, "#ff6b83", 160); env.sound(90);
+    fx.burst(x, y - 20, 10, "#ff6b83", 160); env.sound(90); env.cue?.("wrong");
     if (why) announce(why);
     if (health <= 0) { over = true; env.end(false, { score, perfect, metric: wave - 1 }); }
   };
@@ -207,10 +207,11 @@ export function createSurvivor(env: Env): Engine {
       if (rng() < 0.23) drops.push({ x: e.x, y: e.y, type: rng() < 0.55 ? "health" : "shield" });
       return false;
     });
-    for (const p of drops) if (Math.hypot(p.x - x, p.y - y) < 26) { if (p.type === "health") health = Math.min(100, health + 25); else shield = 4; p.x = -999; env.sound(700); }
+    for (const p of drops) if (Math.hypot(p.x - x, p.y - y) < 26) { if (p.type === "health") health = Math.min(100, health + 25); else shield = 4; p.x = -999; env.sound(700); env.cue?.("bonus"); }
     drops = drops.filter((p) => p.x > -900);
     if (waveSpawned && enemies.length === 0) {
       score += 150; wave++; waveSpawned = false; intermission = 1.6; energy = Math.min(100, energy + 35); meteors = [];
+      env.cue?.("level");
       if ((env.mode === "Wave challenge" && wave > 5) || (env.mode === "Boss challenge" && wave > 3)) { over = true; env.end(true, { score, perfect, metric: wave - 1 }); return; }
       announce("Wave cleared — the arena is shifting");
     }

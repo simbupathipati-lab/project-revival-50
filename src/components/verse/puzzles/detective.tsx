@@ -51,13 +51,13 @@ function Viewer({ item, scene, portrait, zoom, anchor, canReveal, onReveal }: { 
   );
 }
 
-export function DetectiveGame({ difficulty, paused, end, sound }: GameProps) {
+export function DetectiveGame({ difficulty, paused, end, sound, cue }: GameProps) {
   const start = difficulty === "Easy" ? 0 : difficulty === "Medium" ? 1 : difficulty === "Hard" ? 2 : 3, STAGES = 7;
   const [seed] = useState(randomSeed), sessionPerfect = useRef(true), ended = useRef(false);
   const [stage, setStage] = useState(0), [tab, setTab] = useState<Tab>("scene"), [location, setLocation] = useState(0), [found, setFound] = useState<string[]>([]);
   const [open, setOpen] = useState<string | null>(null), [zoom, setZoom] = useState(1), [links, setLinks] = useState<Link[]>([]), [pinned, setPinned] = useState<string | null>(null), [linkType, setLinkType] = useState<Link["type"]>("implicates");
   const [exposed, setExposed] = useState(false), [challenge, setChallenge] = useState<number | null>(null), [hints, setHints] = useState(0), [wrong, setWrong] = useState(0);
-  const [suspect, setSuspect] = useState<number | null>(null), [reason, setReason] = useState<number | null>(null), [message, setMessage] = useState("Examine the numbered markers and build your evidence notebook."), [report, setReport] = useState(false), [total, setTotal] = useState(0);
+  const [suspect, setSuspect] = useState<number | null>(null), [reason, setReason] = useState<number | null>(null), [message, setMessage] = useState("Examine the numbered markers and build your evidence notebook."), [feedback, setFeedback] = useState<"correct" | "wrong" | null>(null), [report, setReport] = useState(false), [total, setTotal] = useState(0);
   const seconds = usePuzzleClock(paused), c = useMemo(() => sessionCase(stage, start, seed), [stage, start, seed]);
   const collected = c.evidence.filter((e) => found.includes(e.id)), important = collected.filter((e) => !e.hidden).length, hidden = collected.filter((e) => e.hidden).length + (exposed ? 1 : 0);
   const score = report ? total : total + detectiveScore(important, hidden, false, false, hints, wrong), limit = difficulty === "Hard" || difficulty === "Expert" ? 2 : 3, maxHints = difficulty === "Easy" ? 3 : 2;
@@ -65,15 +65,15 @@ export function DetectiveGame({ difficulty, paused, end, sound }: GameProps) {
   const cleared = (i: number) => links.some((l) => l.suspect === i && l.type === "clears");
   const first = (i: number) => c.suspects[i]?.name ?? "the suspect";
 
-  const collect = (e: Evidence) => { if (!found.includes(e.id)) { setFound((f) => [...f, e.id]); sound(e.hidden ? 820 : 600); } };
+  const collect = (e: Evidence) => { if (!found.includes(e.id)) { setFound((f) => [...f, e.id]); sound(e.hidden ? 820 : 600); cue(e.hidden ? "bonus" : "correct"); } };
   const inspect = (e: Evidence) => { if (paused) return; collect(e); setOpen(e.id); setZoom(1); setMessage(e.clue); };
   const reveal = (parent: Evidence) => { const secret = c.evidence.find((e) => e.hidden && e.revealedBy === parent.id && !found.includes(e.id)); if (!secret || paused) return; collect(secret); setOpen(secret.id); setZoom(1); setMessage(`Hidden clue found — ${secret.clue}`); };
   const present = (i: number, e: Evidence) => {
     if (paused) return;
     setChallenge(null);
-    if (e.contradicts === i) { if (!exposed) sound(880); setExposed(true); setMessage(`Inconsistency exposed: ${first(i)}’s statement cannot be true. ${c.suspects[i]?.followUp ?? ""}`); }
+    if (e.contradicts === i) { if (!exposed) { sound(880); cue("correct"); } setFeedback("correct"); setExposed(true); setMessage(`Inconsistency exposed: ${first(i)}’s statement cannot be true. ${c.suspects[i]?.followUp ?? ""}`); }
     else if (e.clears === i) setMessage(`${first(i)} nods. “That’s exactly what I told you.” The record supports the statement.`);
-    else { sound(160); setMessage(`${first(i)} shrugs. That evidence does not contradict the statement.`); }
+    else { sound(160); cue("wrong"); setFeedback("wrong"); setMessage(`${first(i)} shrugs. That evidence does not contradict the statement.`); }
   };
   const connect = (i: number) => {
     const e = c.evidence.find((x) => x.id === pinned);
@@ -84,9 +84,9 @@ export function DetectiveGame({ difficulty, paused, end, sound }: GameProps) {
       setLinks((l) => [...l, { evidence: e.id, suspect: i, type: "implicates", state: "misleading" }]);
       setMessage(explained ? `It looked bad for ${first(i)} — but the ${fix?.name.toLowerCase() ?? "other evidence"} explains it away.` : `It looks bad for ${first(i)}. Keep digging: is there another explanation?`);
     } else if ((linkType === "implicates" && e.implicates === i && !e.misleading) || (linkType === "clears" && e.clears === i)) {
-      setLinks((l) => [...l, { evidence: e.id, suspect: i, type: linkType, state: "holds" }]); sound(700);
+      setLinks((l) => [...l, { evidence: e.id, suspect: i, type: linkType, state: "holds" }]); sound(700); cue("correct"); setFeedback("correct");
       setMessage(linkType === "clears" ? `${first(i)} is eliminated: the ${e.name.toLowerCase()} accounts for them.` : `The thread holds: the ${e.name.toLowerCase()} points to ${first(i)}.`);
-    } else { sound(150); setMessage("That connection does not hold. Read the evidence again."); }
+    } else { sound(150); cue("wrong"); setFeedback("wrong"); setMessage("That connection does not hold. Read the evidence again."); }
     setPinned(null);
   };
   const accuse = () => {
@@ -94,20 +94,21 @@ export function DetectiveGame({ difficulty, paused, end, sound }: GameProps) {
     if (found.length < 3) { setMessage("Collect at least three clues before submitting your report."); return; }
     if (suspect === null || reason === null) { setMessage("Choose a suspect and an explanation."); return; }
     if (suspect !== c.culprit || reason !== c.reason) {
-      const attempts = wrong + 1; setWrong(attempts); setMessage("Your report is inconsistent with the evidence. Review your notebook."); sound(100);
+      const attempts = wrong + 1; setWrong(attempts); setMessage("Your report is inconsistent with the evidence. Review your notebook."); sound(100); cue("wrong"); setFeedback("wrong");
       if (attempts >= limit) { ended.current = true; end({ score: Math.max(0, score - 50), won: false, perfect: false, metric: 0 }); }
       return;
     }
     sessionPerfect.current = sessionPerfect.current && hints === 0 && wrong === 0;
     const earned = detectiveScore(important, hidden, true, true, hints, wrong);
-    sound(880); setTotal((t) => t + earned); setReport(true); setMessage("Case solved! The evidence supports your report.");
+    sound(880); cue("correct"); setFeedback("correct"); setTotal((t) => t + earned); setReport(true); setMessage("Case solved! The evidence supports your report.");
   };
   const closeCase = () => { if (paused) return; ended.current = true; end({ score: total, won: true, perfect: sessionPerfect.current, metric: stage + 1 }); };
   const next = () => {
     if (paused) return;
     if (stage >= STAGES - 1) { closeCase(); return; }
+    cue("level");
     setStage((s) => s + 1); setLocation(0); setFound([]); setHints(0); setWrong(0); setSuspect(null); setReason(null); setReport(false); setOpen(null); setLinks([]); setPinned(null); setExposed(false); setChallenge(null); setTab("scene");
-    setMessage("A new case is open. Investigate the scene.");
+    setMessage("A new case is open. Investigate the scene."); setFeedback(null);
   };
   const hint = () => {
     if (paused || hints >= maxHints) return;
@@ -204,7 +205,7 @@ export function DetectiveGame({ difficulty, paused, end, sound }: GameProps) {
             </aside>
           </div>
         )}
-        <p className="puzzle-message" role="status">{message}</p>
+        <p className={`puzzle-message ${feedback ? `is-${feedback}` : ""}`} onAnimationEnd={() => setFeedback(null)} role="status">{message}</p>
       </div>
     </div>
   );
