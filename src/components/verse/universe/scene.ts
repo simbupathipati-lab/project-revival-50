@@ -6,12 +6,14 @@ import {
   PerspectiveCamera, PlaneGeometry, PointLight, Points, Scene, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, TetrahedronGeometry, TorusGeometry,
   Vector3, WebGLRenderer, type Material, type Object3D,
 } from 'three';
+import {createDimensions} from './dimensions';
+import {createModels} from './models';
 
 export type Tier = 'high' | 'mid' | 'low';
 export type UniverseOptions = {tier: Tier; motion: boolean; theme: string; onLost: () => void};
 export type Universe = {setRoute: (path: string) => void; setQuiet: (quiet: boolean) => void; setTheme: (theme: string) => void; setMotion: (motion: boolean) => void; dispose: () => void};
 
-const BUDGET = {high: {particles: 7000, streaks: 260, shapes: 16, ratio: 2}, mid: {particles: 4200, streaks: 150, shapes: 12, ratio: 2}, low: {particles: 1700, streaks: 60, shapes: 7, ratio: 2}} as const;
+const BUDGET = {high: {particles: 7000, streaks: 260, shapes: 16, ratio: 2}, mid: {particles: 4200, streaks: 150, shapes: 12, ratio: 2}, low: {particles: 1700, streaks: 60, shapes: 7, ratio: 1.5}} as const;
 const PALETTES: Record<string, [string, string, string]> = {Midnight: ['#22e3ff', '#8b5cf6', '#f25bd0'], Nebula: ['#7dd3fc', '#c084fc', '#fb7185']};
 const palette = (theme: string) => PALETTES[theme] ?? PALETTES['Midnight'] ?? ['#22e3ff', '#8b5cf6', '#f25bd0'];
 
@@ -81,6 +83,8 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
   const camera = new PerspectiveCamera(55, 1, 0.1, 120);
   camera.position.set(0, 0, 14);
   const rand = seeded(20261225);
+  const dimensions = createDimensions(window.location.pathname, options.tier === 'low'); scene.add(dimensions.mesh);
+  const models = createModels(options.tier === 'low'); scene.add(models.group);
   let colors = palette(options.theme).map(c => new Color(c)) as [Color, Color, Color];
 
   // Particles and their trails share one flow field, computed on the GPU.
@@ -338,6 +342,8 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
     halo.rotation.y += dt * 0.12; halo.rotation.x = 1.25 + mouse.sy * 0.18; halo.rotation.z = mouse.sx * 0.18;
     orbitA.position.set(Math.cos(time * 0.7) * 4, Math.sin(time * 0.5) * 2.5, Math.sin(time * 0.7) * 4);
     orbitB.position.set(Math.cos(time * 0.55 + 3.1) * 4, Math.sin(time * 0.4 + 2) * 2.5, Math.sin(time * 0.55 + 3.1) * 4);
+    dimensions.update(dt, canvas.width, canvas.height, quiet, motion);
+    models.update(dt, dimensions.current(), camera, quiet, motion, smoothScroll);
     renderer.render(scene, camera);
   }
 
@@ -363,6 +369,12 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
   }
   function request() { if (disposed || motion) return; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { anchorAge = 99; render(0.016); }); }
 
+  // Tapping the gate (never a link, button or card) opens the next dimension.
+  const onPortal = (e: MouseEvent) => {
+    if (quiet || !motion || (e.target as Element).closest('a,button,input,select,textarea,label,summary,article,[role],[tabindex]')) return;
+    if (models.hit(e.clientX, e.clientY, camera)) { dimensions.travel((dimensions.current() + 1) % 5, true); warp = 1; }
+  };
+  window.addEventListener('click', onPortal);
   window.addEventListener('resize', resize);
   window.addEventListener('pointermove', onMove, {passive: true});
   window.addEventListener('scroll', onScroll, {passive: true});
@@ -373,6 +385,7 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
 
   return {
     setRoute(path) {
+      dimensions.travel(path, motion && !quiet);
       let hash = 0; for (let i = 0; i < path.length; i++) hash = (hash * 31 + path.charCodeAt(i)) | 0;
       const unit = ((hash % 1000) + 1000) % 1000 / 1000;
       yawTarget = path === '/' ? 0 : (unit - 0.5) * 0.5; zoomTarget = path === '/' ? 14 : 13 + unit * 3;
@@ -397,7 +410,7 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
     },
     dispose() {
       disposed = true; cancelAnimationFrame(raf);
-      window.removeEventListener('resize', resize); window.removeEventListener('pointermove', onMove); window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('click', onPortal); window.removeEventListener('resize', resize); window.removeEventListener('pointermove', onMove); window.removeEventListener('scroll', onScroll);
       document.removeEventListener('visibilitychange', onVisible); canvas.removeEventListener('webglcontextlost', onLost);
       scene.traverse((node: Object3D) => {
         const item = node as Object3D & {geometry?: BufferGeometry; material?: Material | Material[]};
