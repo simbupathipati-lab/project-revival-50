@@ -1,20 +1,18 @@
 # Project Revival (50)
 
-/skill:migrate-external-project Source: code archive. Migrate the attached project into Lovable.
+This project was built by Akhil
 
-This project was built with [Lovable](https://lovable.dev).
+# Tools Used
 
-## Build with Lovable
+Supabase - for Database
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/045060c7-3b15-4fba-a9d8-eeafef3f2d05).
+Vercel - for Testing and Deployment 
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+Claude - for AI Assistance
 
-## Development
+# Website Url
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+https://akhilverse-hrtl.vercel.app
 
 ```sh
 git clone <this-repository-url>
