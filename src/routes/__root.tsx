@@ -90,12 +90,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "AKHIL VERSE" },
       { name: "description", content: "Six extraordinary games. One epic gaming universe." },
-      { name: "author", content: "Lovable" },
+      { name: "author", content: "Akhil" },
       { property: "og:title", content: "AKHIL VERSE" },
       { property: "og:description", content: "Six extraordinary games. One epic gaming universe." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
