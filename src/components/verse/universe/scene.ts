@@ -1,7 +1,7 @@
 // The 3D universe behind the interface: flowing particles, drifting structures, the energy core and dimensional rifts.
 // Loaded lazily in the browser only (see background.tsx); never import this file from server-rendered code.
 import {
-  AdditiveBlending, AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture, Color, EdgesGeometry, FogExp2, Group,
+  AdditiveBlending, AmbientLight, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, EdgesGeometry, FogExp2, Group,
   IcosahedronGeometry, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry,
   PerspectiveCamera, PointLight, Points, Scene, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, TetrahedronGeometry, TorusGeometry,
   Vector3, WebGLRenderer, type Material, type Object3D,
@@ -16,6 +16,21 @@ export type Universe = {setRoute: (path: string) => void; setQuiet: (quiet: bool
 const BUDGET = {high: {particles: 7000, streaks: 260, shapes: 16, ratio: 2}, mid: {particles: 4200, streaks: 150, shapes: 12, ratio: 2}, low: {particles: 1700, streaks: 60, shapes: 7, ratio: 2}} as const;
 const PALETTES: Record<string, [string, string, string]> = {Midnight: ['#22e3ff', '#8b5cf6', '#f25bd0'], Nebula: ['#7dd3fc', '#c084fc', '#fb7185']};
 const palette = (theme: string) => PALETTES[theme] ?? PALETTES['Midnight'] ?? ['#22e3ff', '#8b5cf6', '#f25bd0'];
+// Gaming-vibe palettes cycled smoothly on hub pages, matching AKHIL VERSE's four core moods.
+const VIBE_PALETTES: readonly [string, string, string][] = [
+  ['#00d9ff', '#287bff', '#8b5cf6'], // Electric Cyan & Cobalt Blue
+  ['#8b5cf6', '#5b21b6', '#f25bd0'], // Nebula Violet & Hot Magenta
+  ['#6ce5a1', '#0ea5e9', '#22e3ff'], // Emerald Pulse & Aqua
+  ['#f2b653', '#6366f1', '#829bf6'], // Solar Amber & Indigo
+];
+const GAME_PALETTES: Record<string, [string, string, string]> = {
+  gravity: ['#00d9ff', '#287bff', '#22e3ff'],
+  detective: ['#f2b653', '#6366f1', '#829bf6'],
+  time: ['#a78bfa', '#6d28d9', '#22e3ff'],
+  color: ['#ec73d1', '#8b5cf6', '#f25bd0'],
+  shadow: ['#829bf6', '#3730a3', '#a78bfa'],
+  survivor: ['#6ce5a1', '#0d9488', '#22e3ff'],
+};
 
 const VERTEX = /* glsl */ `
 uniform float uTime; uniform float uSize; uniform float uAspect; uniform vec2 uMouse; uniform float uWarp;
@@ -137,11 +152,13 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
     shapes.add(node);
   }
 
-  // The energy core: a plasma orb in a glass shell, metal gyroscope rings with neon strips and an orbiting halo of sparks.
+  // The Nexus Core: a faceted crystalline plasma icosahedron surrounded by three closed, concentric machined titanium rings,
+  // each carrying dual symmetric LED strips and six evenly spaced beveled stabilizer nodes, plus an equatorial spark halo.
   const core = new Group(); scene.add(core);
-  const plasmaUniforms = {uTime: uniforms.uTime, uA: {value: colors[0]}, uB: {value: colors[1]}, uC: {value: colors[2]}, uPower: {value: 1}};
+  const coreColorA = colors[0].clone(), coreColorB = colors[1].clone(), coreColorC = colors[2].clone();
+  const plasmaUniforms = {uTime: uniforms.uTime, uA: {value: coreColorA}, uB: {value: coreColorB}, uC: {value: coreColorC}, uPower: {value: 1}};
   const ORB_VERTEX = 'varying vec3 vPos; varying vec3 vN; varying vec3 vView; void main(){ vPos = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vView = -mv.xyz; gl_Position = projectionMatrix * mv; }';
-  // Living plasma: two layers of drifting noise make bright filaments over a deep glow, with a hot rim.
+  // Living crystalline plasma core: drifting energy filaments with hot faceted rim glow.
   const plasmaMaterial = new ShaderMaterial({uniforms: plasmaUniforms, vertexShader: ORB_VERTEX, fragmentShader: /* glsl */ `
     uniform float uTime; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform float uPower;
     varying vec3 vPos; varying vec3 vN; varying vec3 vView;
@@ -151,58 +168,103 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
                  mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
     float fbm(vec3 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + vec3(1.7); a *= 0.5; } return v; }
     void main(){
-      float t = mod(uTime, 600.0) * 0.22;
-      float n = fbm(vPos * 2.1 + vec3(0.0, t, t * 0.6));
-      float m = fbm(vPos * 4.4 - vec3(t * 1.3, 0.0, t) + n * 1.6);
-      float veins = smoothstep(0.5, 0.68, m);
-      float facing = max(dot(normalize(vN), normalize(vView)), 0.0), fres = pow(1.0 - facing, 2.2);
-      vec3 col = mix(uB * 0.3, uA, smoothstep(0.25, 0.75, n)) * (0.3 + n);
-      col += mix(uA, vec3(1.0), 0.3) * veins * 0.95;
-      col += vec3(1.0) * pow(facing, 5.0) * 0.35;
-      col += uC * fres * 1.5 + vec3(1.0) * pow(fres, 4.0) * 0.7;
+      float t = mod(uTime, 600.0) * 0.28;
+      float n = fbm(vPos * 2.2 + vec3(0.0, t, t * 0.5));
+      float m = fbm(vPos * 4.8 - vec3(t * 1.1, 0.0, t) + n * 1.4);
+      float veins = smoothstep(0.48, 0.68, m);
+      float facing = max(dot(normalize(vN), normalize(vView)), 0.0), fres = pow(1.0 - facing, 2.0);
+      vec3 col = mix(uB * 0.35, uA, smoothstep(0.22, 0.78, n)) * (0.4 + n);
+      col += mix(uA, vec3(1.0), 0.45) * veins * 1.15;
+      col += vec3(1.0) * pow(facing, 4.0) * 0.55;
+      col += uC * fres * 1.4 + vec3(1.0) * pow(fres, 3.8) * 0.75;
       gl_FragColor = vec4(col * uPower, 1.0);
     }`});
-  const plasma = new Mesh(new SphereGeometry(1.2, 64, 48), plasmaMaterial); core.add(plasma);
-  // A glass containment sphere that only catches light on its rim.
-  const glassMaterial = new ShaderMaterial({uniforms: plasmaUniforms, vertexShader: ORB_VERTEX, transparent: true, depthWrite: false, blending: AdditiveBlending, fragmentShader: 'uniform vec3 uA; uniform vec3 uC; uniform float uPower; varying vec3 vN; varying vec3 vView; void main(){ float f = pow(1.0 - max(dot(normalize(vN), normalize(vView)), 0.0), 3.2); gl_FragColor = vec4(mix(uC, uA, f) * uPower, f * 0.9); }'});
-  core.add(new Mesh(new SphereGeometry(1.5, 48, 32), glassMaterial));
-  // Machined metal gyroscope rings, each carrying two neon light strips.
-  const metal = new MeshStandardMaterial({color: '#2b3160', metalness: 0.85, roughness: 0.3});
-  const ringMaterials = colors.map(c => new MeshBasicMaterial({color: c, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false}));
-  const rings = [1.95, 2.45, 2.95].map((radius, i) => {
-    const ring = new Group(), strip = ringMaterials[i] ?? ringMaterials[0]!;
-    ring.add(new Mesh(new TorusGeometry(radius, 0.06, 14, 180, Math.PI * (1.62 + i * 0.1)), metal));
-    ring.add(new Mesh(new TorusGeometry(radius + 0.068, 0.011, 6, 200), strip), new Mesh(new TorusGeometry(radius - 0.068, 0.011, 6, 200), strip));
-    ring.rotation.set(1.1 + i * 0.7, i * 0.9, 0); core.add(ring); return ring;
+  const crystalGroup = new Group(); core.add(crystalGroup);
+  const plasma = new Mesh(new IcosahedronGeometry(0.96, 3), plasmaMaterial); crystalGroup.add(plasma);
+  const crystalGeo = new IcosahedronGeometry(1.18, 1);
+  const crystalShell = new Mesh(crystalGeo, new MeshStandardMaterial({color: '#1b2248', emissive: coreColorA, emissiveIntensity: 0.35, metalness: 0.6, roughness: 0.14, transparent: true, opacity: 0.34, flatShading: true}));
+  const crystalEdgeMat = new LineBasicMaterial({color: coreColorA, transparent: true, opacity: 0.92, blending: AdditiveBlending, depthWrite: false});
+  crystalGroup.add(crystalShell, new LineSegments(new EdgesGeometry(crystalGeo), crystalEdgeMat));
+  // Subtle spherical Fresnel containment halo hugging the icosahedron.
+  const glassMaterial = new ShaderMaterial({uniforms: plasmaUniforms, vertexShader: ORB_VERTEX, transparent: true, depthWrite: false, blending: AdditiveBlending, fragmentShader: 'uniform vec3 uA; uniform vec3 uC; uniform float uPower; varying vec3 vN; varying vec3 vView; void main(){ float f = pow(1.0 - max(dot(normalize(vN), normalize(vView)), 0.0), 3.0); gl_FragColor = vec4(mix(uC, uA, f) * uPower, f * 0.62); }'});
+  core.add(new Mesh(new SphereGeometry(1.42, 48, 32), glassMaterial));
+  // Three perfectly closed, concentric machined titanium gimbal rings with dual LED strips and 6 symmetric stabilizer nodes each.
+  const titanium = new MeshStandardMaterial({color: '#1c2242', metalness: 0.88, roughness: 0.28});
+  const titaniumTrim = new MeshStandardMaterial({color: '#343e6d', metalness: 0.92, roughness: 0.22});
+  const ringLedMaterials = [coreColorA, coreColorB, coreColorC].map(c => new MeshBasicMaterial({color: c.clone(), transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false}));
+  const nodeHousingGeo = new BoxGeometry(0.18, 0.26, 0.16);
+  const nodeCapGeo = new BoxGeometry(0.11, 0.09, 0.19);
+  const nodeLedGeo = new BoxGeometry(0.06, 0.12, 0.2);
+  const ringSpecs = [
+    {radius: 1.72, tube: 0.068, speed: 0.36, ledIndex: 0},
+    {radius: 2.24, tube: 0.072, speed: -0.24, ledIndex: 1},
+    {radius: 2.78, tube: 0.078, speed: 0.16, ledIndex: 2},
+  ] as const;
+  const rings = ringSpecs.map(({radius, tube, speed, ledIndex}) => {
+    const ring = new Group();
+    const stripMat = ringLedMaterials[ledIndex] ?? ringLedMaterials[0]!;
+    const innerStripMat = ringLedMaterials[(ledIndex + 2) % 3] ?? ringLedMaterials[0]!;
+    // Closed 360-degree torus hull for strict radial symmetry.
+    ring.add(new Mesh(new TorusGeometry(radius, tube, 16, 128), titanium));
+    // Symmetric dual inlaid LED strips on outer and inner edges (front & back).
+    const outerLedGeo = new TorusGeometry(radius + tube * 0.98, 0.015, 8, 128);
+    const innerLedGeo = new TorusGeometry(radius - tube * 0.98, 0.015, 8, 128);
+    for (const zOff of [-0.03, 0.03]) {
+      const outerLed = new Mesh(outerLedGeo, stripMat); outerLed.position.z = zOff; ring.add(outerLed);
+      const innerLed = new Mesh(innerLedGeo, innerStripMat); innerLed.position.z = zOff; ring.add(innerLed);
+    }
+    // Six evenly spaced beveled stabilizer nodes (60-degree radial symmetry).
+    for (let k = 0; k < 6; k++) {
+      const angle = (k * Math.PI) / 3;
+      const node = new Group();
+      node.position.set(Math.cos(angle) * radius, Math.sin(angle) * radius, 0);
+      node.rotation.z = angle - Math.PI / 2;
+      node.add(new Mesh(nodeHousingGeo, titaniumTrim));
+      const cap = new Mesh(nodeCapGeo, titanium); cap.position.y = 0.09; node.add(cap);
+      node.add(new Mesh(nodeLedGeo, stripMat));
+      ring.add(node);
+    }
+    ring.userData = {speed, ledIndex};
+    core.add(ring);
+    return ring;
   });
-  const coreLight = new PointLight(colors[1], 45, 16, 1.3); core.add(coreLight);
-  const sparkCount = options.tier === 'low' ? 320 : 900, sparkPos = new Float32Array(sparkCount * 3);
-  for (let i = 0; i < sparkCount; i++) { const a = rand() * Math.PI * 2, r = 3.5 + (rand() - 0.5) * 1.1 * rand(), h = (rand() - 0.5) * 0.5 * rand(); sparkPos[i * 3] = Math.cos(a) * r; sparkPos[i * 3 + 1] = h; sparkPos[i * 3 + 2] = Math.sin(a) * r; }
+  const coreLight = new PointLight(coreColorB, 48, 18, 1.3); core.add(coreLight);
+  const sparkCount = options.tier === 'low' ? 360 : 900, sparkPos = new Float32Array(sparkCount * 3);
+  for (let i = 0; i < sparkCount; i++) {
+    const a = (i / sparkCount) * Math.PI * 2 + (rand() - 0.5) * 0.08;
+    const r = 3.28 + (rand() - 0.5) * 0.72 * rand();
+    const h = (rand() - 0.5) * 0.16;
+    sparkPos[i * 3] = Math.cos(a) * r; sparkPos[i * 3 + 1] = h; sparkPos[i * 3 + 2] = Math.sin(a) * r;
+  }
   const glow = glowTexture();
   const sparkGeometry = new BufferGeometry(); sparkGeometry.setAttribute('position', new BufferAttribute(sparkPos, 3));
   const sparkMaterial = new ShaderMaterial({
-    uniforms: {uSize: uniforms.uSize, uColor: {value: colors[0]}, uColor2: {value: colors[2]}},
-    vertexShader: 'uniform float uSize; varying float vT; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uSize * 0.7 / max(-mv.z, 0.5); vT = fract(position.x * 3.7 + position.z * 1.3); }',
-    fragmentShader: 'uniform vec3 uColor; uniform vec3 uColor2; varying float vT; void main(){ float r = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, r); gl_FragColor = vec4(mix(uColor, uColor2, vT) + smoothstep(0.18, 0.0, r) * 0.6, a * a * 0.6 + smoothstep(0.22, 0.05, r) * 0.9); }',
+    uniforms: {uSize: uniforms.uSize, uColor: {value: coreColorA}, uColor2: {value: coreColorC}},
+    vertexShader: 'uniform float uSize; varying float vT; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uSize * 0.65 / max(-mv.z, 0.5); vT = fract(position.x * 3.7 + position.z * 1.3); }',
+    fragmentShader: 'uniform vec3 uColor; uniform vec3 uColor2; varying float vT; void main(){ float r = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, r); gl_FragColor = vec4(mix(uColor, uColor2, vT) + smoothstep(0.18, 0.0, r) * 0.55, a * a * 0.6 + smoothstep(0.22, 0.05, r) * 0.9); }',
     transparent: true, depthWrite: false, blending: AdditiveBlending,
   });
-  const halo = new Points(sparkGeometry, sparkMaterial); halo.rotation.x = 1.25; core.add(halo);
-  const auraMaterial = new SpriteMaterial({map: glow, color: colors[1], transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false});
-  const aura = new Sprite(auraMaterial); aura.scale.setScalar(11); core.add(aura);
-  const orbitA = new PointLight(colors[0], 90, 30, 1.5), orbitB = new PointLight(colors[2], 90, 30, 1.5); core.add(orbitA, orbitB);
-  core.position.set(10, 5, -16);
+  const halo = new Points(sparkGeometry, sparkMaterial); halo.rotation.x = 1.28; core.add(halo);
+  const auraMaterial = new SpriteMaterial({map: glow, color: coreColorB, transparent: true, opacity: 0.48, blending: AdditiveBlending, depthWrite: false});
+  const aura = new Sprite(auraMaterial); aura.scale.setScalar(10.5); core.add(aura);
+  const orbitA = new PointLight(coreColorA, 90, 30, 1.5), orbitB = new PointLight(coreColorC, 90, 30, 1.5); core.add(orbitA, orbitB);
+  core.position.set(0, 0.5, -18);
+  let activeGame: string | null = null;
+  const targetA = new Color(), targetB = new Color(), targetC = new Color(), tmpColor = new Color();
+  const baseCamera = new PerspectiveCamera(55, 1, 0.1, 120);
 
   // State driven from outside and from input.
   let motion = options.motion, quiet = false, disposed = false, frame = 0, raf = 0, last = performance.now(), time = 0;
   let warp = 0, yawTarget = 0, yaw = 0, zoomTarget = 14, scroll = window.scrollY, smoothScroll = scroll;
   let anchor: Element | null = null, anchorAge = 99, coreScale = 1, coreGain = 0.5;
   const mouse = {x: 0, y: 0, sx: 0, sy: 0, active: false};
-  const coreTarget = new Vector3(10, 5, -16), tmp = new Vector3();
+  const coreTarget = new Vector3(0, 0.5, -18), tmp = new Vector3();
   let slow = 0, sampled = 0, steps = 0, drawFraction = 1;
 
   const resize = () => {
     const w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    baseCamera.aspect = w / h; baseCamera.updateProjectionMatrix();
     uniforms.uAspect.value = w / h; uniforms.uSize.value = h * ratio * 0.11;
     if (!motion) request();
   };
@@ -215,22 +277,59 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
     if (anchorAge++ > 20) { anchor = document.querySelector('[data-core-anchor]'); anchorAge = 0; }
     const rect = anchor?.isConnected ? anchor.getBoundingClientRect() : null;
     const visible = !!rect && rect.width > 40 && rect.bottom > -rect.height && rect.top < window.innerHeight * 1.4;
-    let scaleTarget = 1, gainTarget = quiet ? 0.2 : 0.42;
+    let scaleTarget = 0.92, gainTarget = quiet ? 0.16 : 0.34;
     if (visible && rect) {
+      // Project against the neutral base camera so mouse parallax never destabilizes the orb's center.
+      baseCamera.position.set(0, 0, zoomTarget);
+      baseCamera.lookAt(0, 0, -8);
+      baseCamera.updateMatrixWorld();
       const nx = (rect.left + rect.width / 2) / window.innerWidth * 2 - 1, ny = -((rect.top + rect.height / 2) / window.innerHeight * 2 - 1);
-      tmp.set(nx, ny, 0.5).unproject(camera).sub(camera.position).normalize();
-      const distance = (0 - camera.position.z) / tmp.z;
-      coreTarget.copy(camera.position).addScaledVector(tmp, distance);
-      const unitsPerPixel = 2 * Math.tan(camera.fov * Math.PI / 360) * distance / window.innerHeight;
-      scaleTarget = Math.min(rect.width, rect.height) * 0.5 * unitsPerPixel / 3.9; gainTarget = 1;
-    } else coreTarget.set(camera.aspect > 1 ? 13 : 5, 7, -20);
-    const k = motion ? 1 - Math.exp(-dt * (visible ? 7 : 2.2)) : 1;
+      tmp.set(nx, ny, 0.5).unproject(baseCamera).sub(baseCamera.position).normalize();
+      const distance = (0 - baseCamera.position.z) / tmp.z;
+      coreTarget.copy(baseCamera.position).addScaledVector(tmp, distance);
+      const unitsPerPixel = 2 * Math.tan(baseCamera.fov * Math.PI / 360) * distance / window.innerHeight;
+      scaleTarget = Math.min(rect.width, rect.height) * 0.48 * unitsPerPixel / 3.15; gainTarget = 1;
+    } else coreTarget.set(0, 0.5, -18);
+    const k = motion ? 1 - Math.exp(-dt * (visible ? 9 : 2.5)) : 1;
     core.position.lerp(coreTarget, k); coreScale += (scaleTarget - coreScale) * k; coreGain += (gainTarget - coreGain) * k;
     core.scale.setScalar(coreScale);
-    plasmaUniforms.uPower.value = (0.92 + Math.sin(time * 1.6) * 0.08) * (0.35 + coreGain * 0.75);
-    auraMaterial.opacity = (0.42 + Math.sin(time * 1.1) * 0.07) * coreGain;
-    ringMaterials.forEach(m => { m.opacity = 0.3 + 0.65 * coreGain; }); coreLight.intensity = 15 + 35 * coreGain;
-    orbitA.intensity = orbitB.intensity = 30 + 70 * coreGain;
+    plasmaUniforms.uPower.value = (0.96 + Math.sin(time * 1.8) * 0.08) * (0.35 + coreGain * 0.72);
+    auraMaterial.opacity = (0.38 + Math.sin(time * 1.1) * 0.06) * coreGain;
+    ringLedMaterials.forEach(m => { m.opacity = 0.32 + 0.65 * coreGain; });
+    crystalEdgeMat.opacity = 0.35 + 0.6 * coreGain;
+    coreLight.intensity = 16 + 34 * coreGain;
+    orbitA.intensity = orbitB.intensity = 30 + 68 * coreGain;
+  }
+
+  function updateCoreColors(dt: number) {
+    const gamePal = activeGame ? GAME_PALETTES[activeGame] : undefined;
+    if (gamePal) {
+      targetA.set(gamePal[0]); targetB.set(gamePal[1]); targetC.set(gamePal[2]);
+    } else {
+      // Smooth continuous cycle across all four AKHIL VERSE gaming moods (~7s per mood).
+      const phase = (time / 7) % VIBE_PALETTES.length;
+      const idx = Math.floor(phase);
+      const next = (idx + 1) % VIBE_PALETTES.length;
+      const mixT = phase - idx;
+      const smooth = mixT * mixT * (3 - 2 * mixT);
+      const from = VIBE_PALETTES[idx]!, to = VIBE_PALETTES[next]!;
+      targetA.set(from[0]).lerp(tmpColor.set(to[0]), smooth);
+      targetB.set(from[1]).lerp(tmpColor.set(to[1]), smooth);
+      targetC.set(from[2]).lerp(tmpColor.set(to[2]), smooth);
+    }
+    const blend = motion ? Math.min(1, dt * 2.4) : 1;
+    coreColorA.lerp(targetA, blend);
+    coreColorB.lerp(targetB, blend);
+    coreColorC.lerp(targetC, blend);
+    ringLedMaterials[0]?.color.copy(coreColorA);
+    ringLedMaterials[1]?.color.copy(coreColorB);
+    ringLedMaterials[2]?.color.copy(coreColorC);
+    crystalEdgeMat.color.copy(coreColorA);
+    (crystalShell.material as MeshStandardMaterial).emissive.copy(coreColorB);
+    coreLight.color.copy(coreColorB);
+    auraMaterial.color.copy(coreColorB);
+    orbitA.color.copy(coreColorA);
+    orbitB.color.copy(coreColorC);
   }
 
   function render(dt: number) {
@@ -241,8 +340,8 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
     uniforms.uTime.value = time; uniforms.uWarp.value = warp;
     uniforms.uMouse.value.x = mouse.active ? mouse.sx : 9; uniforms.uMouse.value.y = mouse.active ? mouse.sy : 9;
     uniforms.uGain.value = quiet ? 0.45 : 0.9;
-    camera.position.x += (mouse.sx * 1.3 - camera.position.x) * Math.min(1, dt * 2.2);
-    camera.position.y += (mouse.sy * 0.9 - camera.position.y) * Math.min(1, dt * 2.2);
+    camera.position.x += (mouse.sx * 1.0 - camera.position.x) * Math.min(1, dt * 2.2);
+    camera.position.y += (mouse.sy * 0.7 - camera.position.y) * Math.min(1, dt * 2.2);
     camera.position.z += (zoomTarget - warp * 1.5 - camera.position.z) * Math.min(1, dt * 2.5);
     camera.lookAt(0, 0, -8); camera.updateMatrixWorld();
     field.rotation.y = yaw; field.position.y = smoothScroll * 0.0035 % 20; field.rotation.x = Math.min(0.2, smoothScroll * 0.00008);
@@ -253,12 +352,20 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
       f.node.position.y = ((y + 22) % 44 + 44) % 44 - 22;
     }
     cursorLight.position.set(mouse.sx * 14, mouse.sy * 9, 6);
+    updateCoreColors(dt);
     placeCore(dt);
-    plasma.rotation.y += dt * 0.2; plasma.rotation.x += dt * 0.07;
-    rings.forEach((ring, i) => { ring.rotation.x += dt * (0.22 + i * 0.09); ring.rotation.y += dt * (0.16 - i * 0.05); });
-    halo.rotation.y += dt * 0.12; halo.rotation.x = 1.25 + mouse.sy * 0.18; halo.rotation.z = mouse.sx * 0.18;
-    orbitA.position.set(Math.cos(time * 0.7) * 4, Math.sin(time * 0.5) * 2.5, Math.sin(time * 0.7) * 4);
-    orbitB.position.set(Math.cos(time * 0.55 + 3.1) * 4, Math.sin(time * 0.4 + 2) * 2.5, Math.sin(time * 0.55 + 3.1) * 4);
+    // Strictly symmetric, wobble-free rotation: central crystal rotates smoothly; concentric rings counter-rotate on Z.
+    crystalGroup.rotation.y += dt * 0.28;
+    crystalGroup.rotation.z -= dt * 0.08;
+    plasma.rotation.y += dt * 0.16;
+    rings.forEach(ring => {
+      const speed = (ring.userData['speed'] as number) || 0.2;
+      ring.rotation.z += dt * speed;
+    });
+    halo.rotation.y += dt * 0.16;
+    halo.rotation.x = 1.28;
+    orbitA.position.set(Math.cos(time * 0.75) * 4.2, Math.sin(time * 0.55) * 2.2, Math.sin(time * 0.75) * 4.2);
+    orbitB.position.set(Math.cos(time * 0.75 + Math.PI) * 4.2, Math.sin(time * 0.55 + Math.PI) * 2.2, Math.sin(time * 0.75 + Math.PI) * 4.2);
     dimensions.update(dt, canvas.width, canvas.height, quiet, motion);
     models.update(dt, dimensions.current(), camera, quiet, motion, smoothScroll);
     renderer.render(scene, camera);
@@ -303,6 +410,8 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
   return {
     setRoute(path) {
       dimensions.travel(path, motion && !quiet);
+      const match = /^\/games\/([^/]+)/.exec(path);
+      activeGame = match && match[1] && GAME_PALETTES[match[1]] ? match[1] : null;
       let hash = 0; for (let i = 0; i < path.length; i++) hash = (hash * 31 + path.charCodeAt(i)) | 0;
       const unit = ((hash % 1000) + 1000) % 1000 / 1000;
       yawTarget = path === '/' ? 0 : (unit - 0.5) * 0.5; zoomTarget = path === '/' ? 14 : 13 + unit * 3;
@@ -313,10 +422,11 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
     setTheme(theme) {
       colors = palette(theme).map(c => new Color(c)) as [Color, Color, Color];
       uniforms.uA.value = colors[0]; uniforms.uB.value = colors[1]; uniforms.uC.value = colors[2];
-      edgeMaterials.forEach((m, i) => m.color.copy(colors[i] ?? colors[0])); ringMaterials.forEach((m, i) => m.color.copy(colors[i] ?? colors[0]));
-      plasmaUniforms.uA.value = colors[0]; plasmaUniforms.uB.value = colors[1]; plasmaUniforms.uC.value = colors[2]; coreLight.color.copy(colors[1]); auraMaterial.color.copy(colors[1]);
-      sparkMaterial.uniforms['uColor']!.value = colors[0]; sparkMaterial.uniforms['uColor2']!.value = colors[2];
-      cursorLight.color.copy(colors[0]); orbitA.color.copy(colors[0]); orbitB.color.copy(colors[2]);
+      edgeMaterials.forEach((m, i) => m.color.copy(colors[i] ?? colors[0]));
+      cursorLight.color.copy(colors[0]);
+      if (!activeGame) {
+        coreColorA.copy(colors[0]); coreColorB.copy(colors[1]); coreColorC.copy(colors[2]);
+      }
       if (!motion) request();
     },
     setMotion(value) {
