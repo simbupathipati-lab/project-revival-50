@@ -38,7 +38,7 @@ function Viewer({ item, scene, portrait, zoom, anchor, canReveal, onReveal }: { 
   );
   if (item.kind === "interview") return (
     <div className="ev-visual interview">
-      {portrait ? <img src={portrait} alt="" width={512} height={512} /> : <div className="interview-anon">🎧</div>}
+      {portrait ? <img src={portrait} alt="Recorded interview witness portrait" width={512} height={512} loading="lazy" decoding="async" /> : <div className="interview-anon" aria-hidden="true">🎧</div>}
       <div className="interview-side"><div className="wave" aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ animationDelay: `${(i * 37) % 400}ms` }} />)}</div><p>{typed}<b className="caret" /></p></div>
       {spot}
     </div>
@@ -141,7 +141,7 @@ export function DetectiveGame({ difficulty, paused, end, sound, cue }: GameProps
         <p className="case-intro">{c.intro}</p>
         {report ? (
           <div className="case-solved">
-            <img className="solved-portrait" src={portraitArt[c.suspects[c.culprit]?.portrait ?? "guard"]} alt={`${first(c.culprit)}, ${c.suspects[c.culprit]?.role}`} width={512} height={512} />
+            <img className="solved-portrait" src={portraitArt[c.suspects[c.culprit]?.portrait ?? "guard"]} alt={`${first(c.culprit)}, ${c.suspects[c.culprit]?.role}`} width={512} height={512} loading="lazy" decoding="async" />
             <h3>Truth uncovered.</h3><p>{c.explanations[c.reason]}</p>
             {c.suspects[c.culprit]?.followUp && <p className="confession">{c.suspects[c.culprit]?.followUp}</p>}
             <div className="puzzle-actions"><button className="button" onClick={closeCase}>Finish & save result</button><button className="button secondary" onClick={next}>{stage < STAGES - 1 ? "Next case" : "Close all case files"}</button></div>
@@ -149,8 +149,8 @@ export function DetectiveGame({ difficulty, paused, end, sound, cue }: GameProps
         ) : (
           <div className="investigation-grid">
             <div>
-              <div className="filter-tabs case-tabs" role="tablist">
-                {(["scene", "suspects", "board", "timeline"] as Tab[]).map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "active" : ""} disabled={paused || ((t === "board" || t === "timeline") && !unlocked)} onClick={() => setTab(t)}>{t === "scene" ? "🔦 Scenes" : t === "suspects" ? "🗣️ Suspects" : t === "board" ? "📌 Board" : "🕘 Timeline"}{(t === "board" || t === "timeline") && !unlocked ? " 🔒" : ""}</button>)}
+              <div className="filter-tabs case-tabs" role="tablist" aria-label="Investigation sections">
+                {(["scene", "suspects", "board", "timeline"] as Tab[]).map((t, idx) => <button key={t} id={`case-tab-${t}`} role="tab" aria-selected={tab === t} tabIndex={tab === t ? 0 : -1} className={tab === t ? "active" : ""} disabled={paused || ((t === "board" || t === "timeline") && !unlocked)} onClick={() => setTab(t)} onKeyDown={(e) => { if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return; e.preventDefault(); const avail = (["scene", "suspects", "board", "timeline"] as Tab[]).filter((x) => unlocked || (x !== "board" && x !== "timeline")); const cur = avail.indexOf(t); const nextTab = e.key === "Home" ? avail[0] : e.key === "End" ? avail[avail.length - 1] : avail[(cur + (e.key === "ArrowRight" ? 1 : -1) + avail.length) % avail.length]; if (nextTab && idx >= 0) { setTab(nextTab); document.getElementById(`case-tab-${nextTab}`)?.focus(); } }}>{t === "scene" ? "🔦 Scenes" : t === "suspects" ? "🗣️ Suspects" : t === "board" ? "📌 Board" : "🕘 Timeline"}{(t === "board" || t === "timeline") && !unlocked ? " 🔒" : ""}</button>)}
               </div>
               {!unlocked && <p className="stage-note">Stage 1 of 3 · Collect three clues to open the investigation board and the timeline.</p>}
               {tab === "scene" && <div key={`${stage}-${location}`} className="case-fade">
@@ -174,7 +174,7 @@ export function DetectiveGame({ difficulty, paused, end, sound, cue }: GameProps
               </div>}
               {tab === "suspects" && <div className="suspect-grid case-fade">{c.suspects.map((s, i) => (
                 <article key={s.name} className={`suspect-card ${suspect === i ? "selected" : ""} ${cleared(i) ? "eliminated" : ""}`}>
-                  <img src={portraitArt[s.portrait]} alt={`${s.name}, ${s.role}`} width={512} height={512} loading="lazy" />
+                  <img src={portraitArt[s.portrait]} alt={`${s.name}, ${s.role}`} width={512} height={512} loading="lazy" decoding="async" />
                   <div><strong>{s.name} · {s.role}</strong><p>{s.statement}</p>
                     {exposed && i === c.culprit && s.followUp && <p className="follow-up">⚠ Statement broken. {s.followUp}</p>}
                     {cleared(i) && <span className="stamp">ELIMINATED</span>}
@@ -186,7 +186,7 @@ export function DetectiveGame({ difficulty, paused, end, sound, cue }: GameProps
                 <div className="board-tools"><span>Pin evidence, then pick the suspect it</span><button className={linkType === "implicates" ? "active red" : ""} onClick={() => setLinkType("implicates")}>implicates</button><button className={linkType === "clears" ? "active green" : ""} onClick={() => setLinkType("clears")}>clears</button></div>
                 <div className="case-board">
                   <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{links.map((l) => { const a = point("e", collected.findIndex((e) => e.id === l.evidence), 0), b = point("s", l.suspect, c.suspects.length); return <line key={`${l.evidence}-${l.suspect}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} className={l.state === "misleading" ? "thread amber" : l.type === "clears" ? "thread green" : "thread red"} vectorEffect="non-scaling-stroke" />; })}</svg>
-                  {c.suspects.map((s, i) => { const p = point("s", i, c.suspects.length); return <button key={s.name} className={`board-suspect ${cleared(i) ? "eliminated" : ""}`} style={{ left: `${p[0]}%`, top: `${p[1]}%` }} onClick={() => connect(i)} disabled={paused} aria-label={`Connect to ${s.name}`}><img src={portraitArt[s.portrait]} alt="" width={512} height={512} loading="lazy" /><span>{s.name}</span></button>; })}
+                  {c.suspects.map((s, i) => { const p = point("s", i, c.suspects.length); return <button key={s.name} className={`board-suspect ${cleared(i) ? "eliminated" : ""}`} style={{ left: `${p[0]}%`, top: `${p[1]}%` }} onClick={() => connect(i)} disabled={paused} aria-label={`Connect to ${s.name}`}><img src={portraitArt[s.portrait]} alt="" width={512} height={512} loading="lazy" decoding="async" /><span>{s.name}</span></button>; })}
                   {collected.map((e, j) => { const p = point("e", j, 0); return <button key={e.id} className={`board-card ${pinned === e.id ? "pinned" : ""}`} style={{ left: `${p[0]}%`, top: `${p[1]}%` }} onClick={() => { if (!paused) { setPinned(pinned === e.id ? null : e.id); setMessage(e.clue); } }} aria-label={`Pin ${e.name}`}><i />{KIND_ICON[e.kind]} {e.name}</button>; })}
                 </div>
                 <p className="stage-note">Stage 2 of 3 · {links.filter((l) => l.state === "holds").length} solid connections · {c.suspects.filter((_, i) => cleared(i)).length} suspects eliminated</p>

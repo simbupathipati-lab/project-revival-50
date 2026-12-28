@@ -53,8 +53,8 @@ export function ShadowGame({ difficulty, mode, paused, end, sound, cue }: GamePr
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (paused || !question) return;
-      if (e.code === "KeyW") { e.preventDefault(); setSelected((n) => (n + options.length - 1) % options.length); }
-      if (e.code === "KeyS") { e.preventDefault(); setSelected((n) => (n + 1) % options.length); }
+      if (e.code === "KeyW" || e.code === "ArrowUp") { e.preventDefault(); setSelected((n) => (n + options.length - 1) % options.length); }
+      if (e.code === "KeyS" || e.code === "ArrowDown") { e.preventDefault(); setSelected((n) => (n + 1) % options.length); }
       if (e.code === "KeyH") { e.preventDefault(); hint(); }
       if (e.code === "Enter") { e.preventDefault(); if (answer) next(); else choose(options[selected] ?? ""); }
     };

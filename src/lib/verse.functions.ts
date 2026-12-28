@@ -3,8 +3,21 @@ import {getRequest} from '@tanstack/react-start/server';
 import {z} from 'zod';
 import {requireSupabaseAuth} from '@/integrations/supabase/auth-middleware';
 import {actionSchema} from './verse/cloud';
-import {achievements,gamingAvatars} from './verse/data';
+import {achievements,gamingAvatars,type GameId} from './verse/data';
 import {checkAdminRateLimit,isAdminAction,validateSelfActionGuard} from './verse/admin-tools';
+import {validateGameResult} from './verse/score-validation';
+
+type TrackedRun={userId:string;game:GameId;startedAt:number};
+const activeRuns=new Map<string,TrackedRun>();
+const MAX_TRACKED_RUNS=5000;
+function trackRun(runId:string,entry:TrackedRun){
+ if(activeRuns.size>=MAX_TRACKED_RUNS){
+  const oldest=activeRuns.keys().next().value;
+  if(oldest)activeRuns.delete(oldest);
+ }
+ activeRuns.set(runId,entry);
+}
+
 export const verseAction=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((value:unknown)=>actionSchema.parse(value)).handler(async({data,context})=>{
  if(isAdminAction(data.action)){
   const selfError=validateSelfActionGuard(data,context.userId);
@@ -13,6 +26,32 @@ export const verseAction=createServerFn({method:'POST'}).middleware([requireSupa
   if(!limit.allowed){
    const seconds=Math.ceil(limit.retryAfterMs/1000);
    throw new Error(`Too many administrator requests. Please wait ${seconds}s and try again.`);
+  }
+ }
+ if(data.action==='finish'){
+  const {runId,score,metric,won,perfect}=data.payload;
+  let game:GameId|null=null;
+  let elapsedSeconds:number|null=null;
+  const cached=activeRuns.get(runId);
+  if(cached&&cached.userId===context.userId){
+   game=cached.game;
+   elapsedSeconds=(Date.now()-cached.startedAt)/1000;
+  }
+  const {data:runRow,error:runErr}=await context.supabase.from('game_runs').select('game,started_at,finished').eq('id',runId).maybeSingle();
+  if(!runErr&&runRow){
+   if(runRow.finished)throw new Error('This session has already been recorded.');
+   game=runRow.game as GameId;
+   const startedMs=Date.parse(runRow.started_at);
+   if(Number.isFinite(startedMs))elapsedSeconds=(Date.now()-startedMs)/1000;
+  }
+  if(game){
+   const check=validateGameResult(game,{score,metric,won,perfect},elapsedSeconds);
+   if(!check.ok){
+    console.warn('[SCORE_REJECTED]',JSON.stringify({userId:context.userId,runId,game,score,metric,won,perfect,elapsedSeconds,reason:check.reason,at:new Date().toISOString()}));
+    throw new Error(`Score rejected: ${check.reason}`);
+   }
+  }else if(perfect&&!won){
+   throw new Error('Score rejected: A lost session cannot be marked perfect.');
   }
  }
  const {data:result,error}=await context.supabase.rpc('verse_action',{action:data.action,payload:data.payload});
@@ -25,6 +64,12 @@ export const verseAction=createServerFn({method:'POST'}).middleware([requireSupa
   if(error.code==='42501')throw new Error('You do not have permission to perform that action.');
   if(error.code==='22P02'||error.code==='23514')throw new Error('Please check your input and try again.');
   throw new Error('Unable to complete that action. Please try again.');
+ }
+ if(data.action==='start'){
+  const createdRunId=(result as {runId?:string}|null)?.runId;
+  if(createdRunId)trackRun(createdRunId,{userId:context.userId,game:data.payload.game,startedAt:Date.now()});
+ }else if(data.action==='finish'){
+  activeRuns.delete(data.payload.runId);
  }
  if(isAdminAction(data.action)){
   const targetId='id' in data.payload?data.payload.id:null;

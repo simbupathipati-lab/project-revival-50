@@ -78,7 +78,7 @@ const ACCENT_PRESETS = [
 ] as const;
 
 const ANNOUNCEMENT_TEMPLATES = [
-  'Welcome to the Verse. Six worlds. Endless possibilities. Your next adventure starts here.',
+  'Welcome to Akhil Verse. Track your progress, earn badges, and climb the ranks.',
   'New weekly leaderboard competition is live! Complete daily missions for bonus XP.',
   'Scheduled maintenance soon — finish your current run so your score is saved safely.',
 ] as const;
