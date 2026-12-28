@@ -57,10 +57,10 @@ export function ChallengeCards({all = false}: {all?: boolean}) {
 
 export function Home() {
   const {state, player, ready} = useVerse();
-  const rankings=useRankings(player?.id??null,state.players,ready),topPlayers=rankings.global.data?.rows.slice(0,3)??[];
+  const rankings=useRankings(player?.id??null,state.players,ready,{enableWeekly:false}),topPlayers=rankings.global.data?.rows.slice(0,3)??[];
   const level=levelInfo(player?.xp??0);
   const best = state.results.reduce((n, r) => Math.max(n, r.score), 0);
-  const [first, ...rest] = BRAND_NAME.split(' ');
+  const [first, ...rest] = (state.admin.brand.trim() || BRAND_NAME).split(' ');
   return <div className="home-content">
     <section className="hero">
       <div className="hero-copy">

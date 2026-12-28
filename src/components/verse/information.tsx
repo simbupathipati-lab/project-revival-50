@@ -1,23 +1,28 @@
 import {Link} from '@tanstack/react-router';
 import {ArrowUpRight, Mail} from 'lucide-react';
 import {BRAND_NAME, CONTACT_EMAIL} from '@/lib/verse/data';
+import {useVerse} from './store';
 
 type PageKind='about'|'contact'|'privacy'|'terms';
 
-const details:Record<PageKind,{kicker:string;title:string;description:string}> = {
-  about:{kicker:'ABOUT THE UNIVERSE',title:'About Us',description:`${BRAND_NAME} is a browser-based gaming universe built around original games, player progress, achievements and friendly competition.`},
-  contact:{kicker:'GET IN TOUCH',title:'Contact Us',description:'For privacy questions, support requests or general inquiries, contact us by email.'},
-  privacy:{kicker:'YOUR DATA, YOUR JOURNEY',title:'Privacy Policy',description:`This policy explains, in brief, how ${BRAND_NAME} uses information to provide its gaming experience.`},
-  terms:{kicker:'PLAY FAIR',title:'Terms & Conditions',description:`These terms apply when you use the ${BRAND_NAME} website and its games.`},
-};
+function getDetails(brand:string):Record<PageKind,{kicker:string;title:string;description:string}> {
+  return {
+    about:{kicker:'ABOUT THE UNIVERSE',title:'About Us',description:`${brand} is a browser-based gaming universe built around original games, player progress, achievements and friendly competition.`},
+    contact:{kicker:'GET IN TOUCH',title:'Contact Us',description:'For privacy questions, support requests or general inquiries, contact us by email.'},
+    privacy:{kicker:'YOUR DATA, YOUR JOURNEY',title:'Privacy Policy',description:`This policy explains, in brief, how ${brand} uses information to provide its gaming experience.`},
+    terms:{kicker:'PLAY FAIR',title:'Terms & Conditions',description:`These terms apply when you use the ${brand} website and its games.`},
+  };
+}
 
 export function InformationPage({kind}:{kind:PageKind}) {
-  const page=details[kind];
+  const {state}=useVerse();
+  const brand=state.admin.brand.trim()||BRAND_NAME;
+  const page=getDetails(brand)[kind];
   return <div className="page-content information-page">
     <header className="page-title"><span className="section-kicker">{page.kicker}</span><h1>{page.title}</h1><p>{page.description}</p></header>
     {kind==='about'&&<section className="panel information-copy">
       <h2>Play. Progress. Compete.</h2>
-      <p>{BRAND_NAME} brings six original browser games together with player profiles, XP progression, achievements and leaderboards. Jump into a game, build your player identity and explore at your own pace.</p>
+      <p>{brand} brings six original browser games together with player profiles, XP progression, achievements and leaderboards. Jump into a game, build your player identity and explore at your own pace.</p>
       <p>Our goal is to make every session easy to start and rewarding to play, on mobile and desktop.</p>
       <Link to="/games" className="button">Explore the games<ArrowUpRight size={16}/></Link>
     </section>}

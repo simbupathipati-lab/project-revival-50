@@ -6,7 +6,13 @@ import {actionSchema} from './verse/cloud';
 import {achievements,gamingAvatars} from './verse/data';
 export const verseAction=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((value:unknown)=>actionSchema.parse(value)).handler(async({data,context})=>{
  const {data:result,error}=await context.supabase.rpc('verse_action',{action:data.action,payload:data.payload});
- if(error){console.error('Verse action failed',error.code,error.message);throw new Error(error.code==='23505'?'That player name is already taken.':error.message);}
+ if(error){
+  console.error('Verse action failed',error.code,error.message);
+  if(error.code==='23505')throw new Error('That player name is already taken.');
+  if(error.code==='42501')throw new Error('You do not have permission to perform that action.');
+  if(error.code==='22P02'||error.code==='23514')throw new Error('Please check your input and try again.');
+  throw new Error('Unable to complete that action. Please try again.');
+ }
  return result;
 });
 

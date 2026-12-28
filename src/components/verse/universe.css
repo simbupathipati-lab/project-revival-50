@@ -8,8 +8,6 @@
 @keyframes page-in{from{opacity:0;transform:translateY(14px) scale(.992);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
 @keyframes sheen{from{background-position:200% 0}to{background-position:-200% 0}}
 @keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.7)}}
-@keyframes boot-out{to{opacity:0;visibility:hidden}}
-@keyframes boot-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes beam{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @keyframes float-y{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 
@@ -36,16 +34,12 @@ html{scrollbar-color:#3a3f7a #04050d;scroll-behavior:smooth}
   .verse-bg::after{content:'';position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,transparent 45%,rgb(4 5 13 / .72) 100%),linear-gradient(180deg,rgb(4 5 13 / .5),transparent 18%,transparent 82%,rgb(4 5 13 / .6))}
   &.in-game .verse-bg canvas{filter:brightness(.6)}
 
-  /* ---------- boot + route loading ---------- */
-  .boot{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#04050d;pointer-events:none;animation:boot-out .45s .8s ease both;font-family:var(--font-display);font-size:12px;letter-spacing:.42em;color:#9fdcff}
-  .boot-core{position:relative;width:92px;height:92px;display:grid;place-items:center;color:var(--cyan)}
-  .boot-core i{position:absolute;inset:0;border-radius:50%;border:1px solid transparent;border-top-color:var(--cyan);border-right-color:var(--violet);animation:spin 1s linear infinite}
-  .boot-core i:nth-child(2){inset:10px;border-top-color:var(--magenta);animation:spin-back 1.4s linear infinite}
-  .boot-core i:nth-child(3){inset:20px;border-top-color:var(--violet);border-right-color:transparent;animation-duration:.8s}
-  .boot-bar{width:180px;height:2px;background:#ffffff14;border-radius:2px;overflow:hidden}
-  .boot-bar i{display:block;height:100%;background:var(--grad);transform-origin:left;animation:boot-fill .8s ease both}
+  /* ---------- route loading ---------- */
   .route-beam{position:fixed;top:0;left:0;right:0;height:2px;z-index:90;overflow:hidden}
   .route-beam::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--cyan),var(--violet),transparent);animation:beam 1s linear infinite}
+  .admin-save-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;margin-bottom:22px;border-color:var(--line-strong)}
+  .admin-save-bar .hero-actions{margin:0;gap:10px}
+  .auth-forgot{align-self:flex-start;font-size:13px;padding:0;margin-top:-6px}
 
   .skip-link{z-index:120;background:var(--violet)}
 
@@ -568,7 +562,6 @@ html{scrollbar-color:#3a3f7a #04050d;scroll-behavior:smooth}
     .game-extra{grid-template-rows:1fr;margin-top:10px;opacity:1}
     .game-card:hover{--lift:0px}
   }
-  &.no-motion .boot{display:none}
   &.no-motion .reveal-wait{opacity:1;transform:none}
   &.no-motion .game-card,&.no-motion .game-card:hover{transform:none}
 }
@@ -584,11 +577,13 @@ html[data-fx="on"] .platform .core-fallback{opacity:0}
 .platform .verse-dialog [data-slot="dialog-title"],.platform .verse-dialog h2{font-family:var(--font-display);font-size:24px}
 .platform .verse-dialog [data-slot="dialog-description"]{color:var(--muted)}
 .platform .verse-dialog>p{font-size:14px;line-height:1.8;color:var(--soft)}
+.platform .confirm-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin:8px 0 0}
+.platform .confirm-danger{background:linear-gradient(120deg,#b91c1c,#ef4444);border-color:rgb(255 120 120 / .4);box-shadow:0 10px 28px -12px #ef4444}
+.platform .confirm-danger:hover{box-shadow:0 14px 36px -10px #f87171}
 .platform .game-info-detail{display:grid;grid-template-columns:minmax(110px,.7fr) 1fr;gap:12px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;line-height:1.6}
 .platform .game-info-detail strong{color:var(--game-color,var(--cyan))}
 .platform .game-info-detail span{color:var(--soft)}
 @media (prefers-reduced-motion:reduce){
-  .platform .boot{display:none}
   .platform .reveal-wait{opacity:1;transform:none}
   .platform .game-card,.platform .game-card:hover{transform:none}
 }

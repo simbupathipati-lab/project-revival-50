@@ -14,7 +14,8 @@ export function rankSnapshotPlayers(players:Player[],playerId:string|null):Ranki
  return {weekStartsAt:null,rows,currentPlayer:rows.find(p=>p.id===playerId)??null,snapshotFallback:true};
 }
 
-export function useRankings(playerId:string|null,players:Player[],ready:boolean){
+export function useRankings(playerId:string|null,players:Player[],ready:boolean,options:{enableWeekly?:boolean}={}){
+ const enableWeekly=options.enableWeekly??true;
  const request=(period:'global'|'weekly')=>publicLeaderboard({data:{period,playerId,limit:50}});
  const playerKey=JSON.stringify(players.map(p=>[p.id,p.name,p.avatar,p.xp,p.unlocked]));
  const global=useQuery<RankingResult>({queryKey:['public-leaderboard','global',playerId,playerKey],queryFn:async()=>{
@@ -27,8 +28,9 @@ export function useRankings(playerId:string|null,players:Player[],ready:boolean)
  const weekly=useQuery<LeaderboardData>({
   queryKey:['public-leaderboard','weekly',playerId],
   queryFn:()=>request('weekly'),
+  enabled:enableWeekly,
   staleTime:0,
-  refetchInterval:60_000,
+  refetchInterval:enableWeekly?60_000:false,
  });
  return {global,weekly};
 }

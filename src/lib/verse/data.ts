@@ -1,9 +1,9 @@
-const gravity={url:'/artwork/akhil-gravity.png'};
-const detective={url:'/artwork/akhil-detective.png'};
-const time={url:'/artwork/akhil-time.png'};
-const color={url:'/artwork/akhil-color.png'};
-const shadow={url:'/artwork/akhil-shadow.png'};
-const survivor={url:'/artwork/akhil-survivor.png'};
+const gravity={url:'/artwork/akhil-gravity.webp'};
+const detective={url:'/artwork/akhil-detective.webp'};
+const time={url:'/artwork/akhil-time.webp'};
+const color={url:'/artwork/akhil-color.webp'};
+const shadow={url:'/artwork/akhil-shadow.webp'};
+const survivor={url:'/artwork/akhil-survivor.webp'};
 export const BRAND_NAME='Akhil Verse';
 export const CONTACT_EMAIL='simbupathipati@gmail.com';
 export const games = [

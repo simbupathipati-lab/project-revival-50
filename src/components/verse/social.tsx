@@ -1,53 +1,51 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
+import './social.css';
+
+type Provider = 'github' | 'google' | 'facebook';
 
 export function SocialButtons({ onError }: { onError: (error: string) => void }) {
-  const [busy, setBusy] = useState(false);
+  const [busyProvider, setBusyProvider] = useState<Provider | null>(null);
 
-  async function signIn(provider: 'github' | 'google' | 'facebook') {
-    setBusy(true);
+  useEffect(() => {
+    const reset = (e: PageTransitionEvent) => {
+      if (e.persisted) setBusyProvider(null);
+    };
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
+
+  async function signIn(provider: Provider) {
+    setBusyProvider(provider);
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: { redirectTo: `${window.location.origin}/auth/callback` },
     });
     if (error) {
       onError(error.message);
-      setBusy(false);
+      setBusyProvider(null);
     }
   }
 
   return (
     <div className="auth-providers">
-      <style>{providerStyles}</style>
-      <Button type="button" variant="outline" className="auth-provider" disabled={busy} onClick={() => signIn('google')}>
+      <Button type="button" variant="outline" className="auth-provider" disabled={busyProvider !== null} onClick={() => signIn('google')}>
         <GoogleLogo />
-        <span>Continue with Google</span>
+        <span>{busyProvider === 'google' ? 'Connecting to Google…' : 'Continue with Google'}</span>
       </Button>
-      <Button type="button" variant="outline" className="auth-provider" disabled={busy} onClick={() => signIn('github')}>
+      <Button type="button" variant="outline" className="auth-provider" disabled={busyProvider !== null} onClick={() => signIn('github')}>
         <GitHubLogo />
-        <span>Continue with GitHub</span>
+        <span>{busyProvider === 'github' ? 'Connecting to GitHub…' : 'Continue with GitHub'}</span>
       </Button>
-      <Button type="button" variant="outline" className="auth-provider" disabled={busy} onClick={() => signIn('facebook')}>
+      <Button type="button" variant="outline" className="auth-provider" disabled={busyProvider !== null} onClick={() => signIn('facebook')}>
         <FacebookLogo />
-        <span>Continue with Facebook</span>
+        <span>{busyProvider === 'facebook' ? 'Connecting to Facebook…' : 'Continue with Facebook'}</span>
       </Button>
       <p className="auth-divider"><span>or use your email</span></p>
     </div>
   );
 }
-
-const providerStyles = `
-.auth-providers{display:grid;gap:14px;margin:22px 0 6px}
-.auth-providers .auth-provider{width:100%;height:48px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;border-radius:12px;background:#131314;color:#E3E3E3;border:1px solid #8E918F;font-size:14px;line-height:20px;font-weight:500;letter-spacing:0;text-transform:none;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease}
-.auth-providers .auth-provider:hover:not(:disabled){background:#1b1c1f;color:#fff;border-color:var(--cyan,#22e3ff);box-shadow:0 0 22px -8px var(--cyan,#22e3ff);transform:translateY(-1px)}
-.auth-providers .auth-provider:active:not(:disabled){transform:translateY(0)}
-.auth-providers .auth-provider:disabled{opacity:.6;cursor:wait}
-.auth-providers .auth-provider svg{width:18px;height:18px;flex-shrink:0}
-.auth-divider{display:flex;align-items:center;gap:14px;margin:10px 0 0;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted,#8a94a8)}
-.auth-divider::before,.auth-divider::after{content:"";flex:1;height:1px;background:rgb(255 255 255 / .14)}
-@media (prefers-reduced-motion:reduce){.auth-providers .auth-provider{transition:none}.auth-providers .auth-provider:hover:not(:disabled){transform:none}}
-`;
 
 function GoogleLogo() {
   return (

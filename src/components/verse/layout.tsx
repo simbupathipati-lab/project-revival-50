@@ -18,13 +18,14 @@ const nav = [
 const dockNav = nav.filter(n => n.to !== '/challenges');
 const isActive = (to: string, pathname: string) => to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
 
-export function Brand() {
-  const [first, ...rest] = BRAND_NAME.split(' ');
-  return <Link to="/" className="brand"><span className="brand-symbol"><Gamepad2 size={22}/></span><span>{first} <b>{rest.join(' ')}</b><small>YOUR NEXT LEVEL STARTS HERE</small></span></Link>;
+export function Brand({name = BRAND_NAME}: {name?: string}) {
+  const [first, ...rest] = name.split(' ');
+  return <Link to="/" className="brand"><span className="brand-symbol"><Gamepad2 size={22}/></span><span>{first}{rest.length ? <> <b>{rest.join(' ')}</b></> : null}<small>YOUR NEXT LEVEL STARTS HERE</small></span></Link>;
 }
 
 export function Layout({children}: {children: ReactNode}) {
-  const {state, player, logout, ready, error, pending, retry, update} = useVerse(), [open, setOpen] = useState(false);
+  const {state, player, logout, ready, error, pending, pendingLabel, retry, update} = useVerse(), [open, setOpen] = useState(false);
+  const brandName = state.admin.brand.trim() || BRAND_NAME;
   const pathname = useRouterState({select: s => s.location.pathname}), loading = useRouterState({select: s => s.status === 'pending'});
   const root = useRef<HTMLDivElement>(null), navRef = useRef<HTMLElement>(null), [pill, setPill] = useState<{left: number; width: number} | null>(null);
   const inGame = pathname.startsWith('/games/'), settings = state.settings;
@@ -39,11 +40,10 @@ export function Layout({children}: {children: ReactNode}) {
   const toggleSound = () => update(s => ({...s, settings: {...s.settings, sound: !s.settings.sound}}));
   return <div ref={root} className={`platform ${!settings.animations ? 'no-motion' : ''} theme-${settings.theme.toLowerCase()} ${settings.controls === 'Touch first' ? 'touch-first' : ''} ${inGame ? 'in-game' : ''}`} style={{'--brand-accent': state.admin.accent} as React.CSSProperties}>
     <UniverseBackground animate={settings.animations} theme={settings.theme} path={pathname} quiet={inGame}/>
-    <div className="boot" aria-hidden="true"><div className="boot-core"><i/><i/><i/><Gamepad2 size={26}/></div><span>ENTERING THE VERSE</span><div className="boot-bar"><i/></div></div>
     {loading && <div className="route-beam" role="progressbar" aria-label="Loading page"/>}
     <a href="#main" className="skip-link">Skip to content</a>
     <header className="topbar">
-      <Brand/>
+      <Brand name={brandName}/>
       <nav className="desktop-nav" aria-label="Primary" ref={navRef}>
         <span className="nav-pill" aria-hidden="true" style={pill ? {transform: `translateX(${pill.left}px)`, width: pill.width, opacity: 1} : {opacity: 0}}/>
         {nav.map(n => { const active = isActive(n.to, pathname); return <Link key={n.to} to={n.to} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}><n.icon size={15}/>{n.label}</Link>; })}
@@ -68,12 +68,12 @@ export function Layout({children}: {children: ReactNode}) {
     <nav className="dock" aria-label="Quick navigation">{dockNav.map(n => { const active = isActive(n.to, pathname); return <Link key={n.to} to={n.to} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}><n.icon size={19}/><span>{n.to === '/leaderboard' ? 'Leaderboard' : n.to === '/profile' ? 'Profile' : n.short}</span></Link>; })}</nav>
     <main id="main" className="verse-main">
       {error && <div role="alert" className="notice">{error}<button className="text-link" onClick={retry}>Retry saving or loading</button></div>}
-      {pending && <p role="status" className="notice saving-note">Launching🚀</p>}
+      {pending && <p role="status" className="notice saving-note">{pendingLabel}</p>}
       {ready && <span data-testid="platform-ready" className="sr-only">Platform ready</span>}
       {state.admin.maintenance && !['/admin', '/login', '/register', '/auth/callback'].includes(pathname)
         ? <div className="empty-state"><Shield size={44}/><h1>Taking a quick pit stop</h1><p>The Verse is in maintenance mode.</p><p>We will be back shortly. Your progress is safe.</p>{state.isAdmin && <Link to="/admin" className="button">Open administration</Link>}</div>
         : children}
-      <footer><Brand/><p>Six worlds. One universe. Endless possibilities.</p><div className="footer-links"><Link to="/about">About Us</Link><Link to="/contact">Contact Us</Link><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms &amp; Conditions</Link><Link to="/achievements">Achievements</Link><Link to="/settings">Settings</Link>{state.isAdmin && <Link to="/admin">Administration</Link>}<span>© {new Date().getFullYear()} {BRAND_NAME}</span></div><small>Signed-in progress is saved across devices · Browser-played scores are not cheat-verified.</small></footer>
+      <footer><Brand name={brandName}/><p>Six worlds. One universe. Endless possibilities.</p><div className="footer-links"><Link to="/about">About Us</Link><Link to="/contact">Contact Us</Link><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms &amp; Conditions</Link><Link to="/challenges">Daily Challenges</Link><Link to="/achievements">Achievements</Link><Link to="/settings">Settings</Link>{state.isAdmin && <Link to="/admin">Administration</Link>}<span>© {new Date().getFullYear()} {brandName}</span></div><small>Signed-in progress is saved across devices · Browser-played scores are not cheat-verified.</small></footer>
     </main>
   </div>;
 }
