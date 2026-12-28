@@ -83,13 +83,13 @@ const ANNOUNCEMENT_TEMPLATES = [
   'Scheduled maintenance soon — finish your current run so your score is saved safely.',
 ] as const;
 
-const LOVABLE_SCHEMA_PROMPT = `Please extend the Akhil Verse database and verse_action RPC (keeping all existing role enforcement and atomic rewards intact):
-1. Add player suspension/ban support (suspended_until, ban_reason) that blocks 'start' and 'finish' actions.
-2. Add a persistent structured admin_audit_logs table (id, actor_id, action, target_id, details jsonb, created_at) readable only by admins.
-3. Add admin RPC actions: adjust_xp (with mandatory reason), set_xp_event (multiplier, starts_at, ends_at), grant_badge / revoke_badge.
-4. Add scheduled maintenance / announcement start_at & end_at fields and severity level.
-5. Add server-side score-duration anomaly flags comparing run start -> finish elapsed time.
-6. Enable MFA/TOTP enforcement option for admin accounts.`;
+const SUPABASE_SCHEMA_PROMPT = `Apply these upgrades in Supabase (SQL Editor + Authentication → MFA), keeping existing RPC role enforcement and atomic rewards intact:
+1. Player suspensions/bans: add suspended_until and ban_reason columns; block 'start' and 'finish' actions inside verse_action while suspended.
+2. Persistent audit log: create admin_audit_logs (id, actor_id, action, target_id, details jsonb, created_at) with RLS restricted to admins.
+3. Admin RPC actions: add adjust_xp (mandatory reason), set_xp_event (multiplier, starts_at, ends_at), grant_badge, and revoke_badge.
+4. Scheduled events: add start_at, end_at, and severity level for maintenance windows and homepage announcements.
+5. Score-duration anomaly flags: compare run start -> finish elapsed time inside verse_action to flag impossible score rates.
+6. Admin MFA: enable TOTP MFA in Supabase Authentication and require aal2 claims for admin actions.`;
 
 const PAGE_SIZE = 25;
 
@@ -904,7 +904,7 @@ function AdminSecurity({
 
   const copyPrompt = async () => {
     try {
-      await navigator.clipboard.writeText(LOVABLE_SCHEMA_PROMPT);
+      await navigator.clipboard.writeText(SUPABASE_SCHEMA_PROMPT);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -951,7 +951,7 @@ function AdminSecurity({
                 </button>
               }
               title="Sign out of all devices?"
-              description="Revokes every active Cloud Auth session for your administrator account across all browsers and devices."
+              description="Revokes every active Supabase Auth session for your administrator account across all browsers and devices."
               confirmLabel="Sign out everywhere"
               danger
               requireText="SIGN OUT"
@@ -1040,16 +1040,16 @@ function AdminSecurity({
       <section className="panel settings-panel">
         <div className="admin-toolbar-row">
           <div>
-            <h2>Database &amp; Auth upgrades (via Lovable Cloud)</h2>
+            <h2>Database &amp; Auth upgrades (via Supabase)</h2>
             <p className="notice">
-              Schema and RPC changes are managed in Lovable. Copy this prompt into Lovable to add bans, persistent audit logs, double-XP events, manual badge grants, and MFA enforcement.
+              Apply schema and RPC upgrades in your Supabase Dashboard (SQL Editor + Authentication → MFA) to add bans, persistent audit logs, double-XP events, manual badge grants, and MFA enforcement.
             </p>
           </div>
           <button type="button" className="button secondary small" onClick={() => { void copyPrompt(); }}>
-            {copied ? <Check size={14}/> : <Copy size={14}/>} {copied ? 'Copied' : 'Copy prompt'}
+            {copied ? <Check size={14}/> : <Copy size={14}/>} {copied ? 'Copied' : 'Copy checklist'}
           </button>
         </div>
-        <textarea className="admin-lovable-prompt" readOnly value={LOVABLE_SCHEMA_PROMPT} aria-label="Lovable schema upgrade prompt"/>
+        <textarea className="admin-supabase-prompt" readOnly value={SUPABASE_SCHEMA_PROMPT} aria-label="Supabase schema upgrade checklist"/>
       </section>
     </div>
   );
@@ -1191,7 +1191,7 @@ export function AdminPanel() {
         <PageTitle
           kicker="SECURITY LOCK"
           title="Admin console locked."
-          description="Verify your active Cloud Auth session to resume managing the Verse."
+          description="Verify your active Supabase Auth session to resume managing the Verse."
         />
         <div className="panel empty-state admin-lock-screen">
           <Lock size={44}/>
