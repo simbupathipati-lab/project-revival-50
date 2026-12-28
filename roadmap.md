@@ -1,12 +1,10 @@
-# AKHIL VERSE — move into this project
-- [x] Pages, six games, look and artwork brought over; images stored in this project.
-- [x] Saved-progress setup recreated in Lovable Cloud; Google, Lovable and email sign-in switched on.
-- [x] Checked: every page, signed-in profile, saved settings, score saving, admin protection, 67 tests.
-- [ ] Existing players and scores from the old site: waiting on the owner's export files.
-- [ ] Owner tries email sign-up, Google and Lovable sign-in, and opens Administration with the admin email.
-- [ ] Publish this project when ready (the old site stays live until then).
-- [ ] If ever hosted outside Lovable: point the sign-in fallback at this project's published address (it still names the old site).
-
-# Carried over from the old project's list (not rechecked item by item here)
-- Premium platform upgrade (25 Dec): server limits and streaks, player dashboard, XP leaderboard, admin tools, result screen, look-and-feel polish.
-- "Additional files containing game improvements" mentioned in an earlier brief were never attached.
+# AKHIL VERSE — Supabase migration status
+- [x] Pages, six games, look and artwork brought over; images stored as optimized WebP in `public/artwork`.
+- [x] Environment and Supabase project config switched to standalone Supabase (`xlumwxrqysinpdnsxdvg`).
+- [x] Full admin control room tools and layered security hardening added.
+- [x] Standalone idempotent SQL setup script prepared at `docs/supabase-setup.sql` (includes missing `verse_public_leaderboard`, `verse_public_profile`, `verse_profile_customize`, and `featured_achievements`).
+- [ ] Owner runs `docs/supabase-setup.sql` in **Supabase Dashboard → SQL Editor**.
+- [ ] Owner sets `SUPABASE_URL`, `SUPABASE_PROJECT_ID`, `SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PROJECT_ID`, and `VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel Environment Variables.
+- [ ] Owner enables Email + desired OAuth providers in **Supabase → Authentication → Providers** and adds `/auth/callback` redirect URLs.
+- [ ] Owner verifies email sign-up/OAuth and opens `/admin` with the owner email.
+- [ ] Optional: export/import existing players and scores from the previous backend.

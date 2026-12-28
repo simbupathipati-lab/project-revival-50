@@ -364,7 +364,6 @@ html{scrollbar-color:#3a3f7a #04050d;scroll-behavior:smooth}
   .auth-form h2{font-family:var(--font-display);font-size:26px}
   .auth-switch{font-size:13.5px;color:var(--muted)}
   .auth-switch a{color:var(--cyan)}
-  .social-buttons .lovable-sign-in{background:rgb(255 255 255 / .05);border-color:var(--line)}
 
   /* ---------- game pages ---------- */
   .game-page{--accent-line:var(--game-color)}
