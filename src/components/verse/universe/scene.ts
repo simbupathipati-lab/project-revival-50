@@ -196,20 +196,21 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
   const nodeCapGeo = new BoxGeometry(0.11, 0.09, 0.19);
   const nodeLedGeo = new BoxGeometry(0.06, 0.12, 0.2);
   const ringSpecs = [
-    {radius: 1.72, tube: 0.068, speed: 0.36, ledIndex: 0},
-    {radius: 2.24, tube: 0.072, speed: -0.24, ledIndex: 1},
-    {radius: 2.78, tube: 0.078, speed: 0.16, ledIndex: 2},
+    {radius: 1.72, tube: 0.068, spinSpeed: 0.42, ledIndex: 0},
+    {radius: 2.24, tube: 0.072, spinSpeed: -0.28, ledIndex: 1},
+    {radius: 2.78, tube: 0.078, spinSpeed: 0.16, ledIndex: 2},
   ] as const;
-  const rings = ringSpecs.map(({radius, tube, speed, ledIndex}) => {
+  const gimbals = ringSpecs.map(({radius, tube, spinSpeed, ledIndex}) => {
+    const gimbal = new Group();
     const ring = new Group();
     const stripMat = ringLedMaterials[ledIndex] ?? ringLedMaterials[0]!;
     const innerStripMat = ringLedMaterials[(ledIndex + 2) % 3] ?? ringLedMaterials[0]!;
-    // Closed 360-degree torus hull for strict radial symmetry.
+    // Closed 360-degree torus hull for strict radial symmetry from any 3D angle.
     ring.add(new Mesh(new TorusGeometry(radius, tube, 16, 128), titanium));
     // Symmetric dual inlaid LED strips on outer and inner edges (front & back).
     const outerLedGeo = new TorusGeometry(radius + tube * 0.98, 0.015, 8, 128);
     const innerLedGeo = new TorusGeometry(radius - tube * 0.98, 0.015, 8, 128);
-    for (const zOff of [-0.03, 0.03]) {
+    for (const zOff of [-0.032, 0.032]) {
       const outerLed = new Mesh(outerLedGeo, stripMat); outerLed.position.z = zOff; ring.add(outerLed);
       const innerLed = new Mesh(innerLedGeo, innerStripMat); innerLed.position.z = zOff; ring.add(innerLed);
     }
@@ -224,16 +225,25 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
       node.add(new Mesh(nodeLedGeo, stripMat));
       ring.add(node);
     }
-    ring.userData = {speed, ledIndex};
-    core.add(ring);
-    return ring;
+    gimbal.add(ring);
+    core.add(gimbal);
+    return {gimbal, ring, spinSpeed};
   });
-  const coreLight = new PointLight(coreColorB, 48, 18, 1.3); core.add(coreLight);
+  // Delicate outer orbital energy tracks sweeping through opposing 3D planes for cinematic depth.
+  const orbitalTrackMaterials = [coreColorA, coreColorC].map(
+    c => new MeshBasicMaterial({color: c.clone(), transparent: true, opacity: 0.34, blending: AdditiveBlending, depthWrite: false}),
+  );
+  const trackA = new Mesh(new TorusGeometry(3.16, 0.011, 8, 160), orbitalTrackMaterials[0]!);
+  const trackB = new Mesh(new TorusGeometry(3.42, 0.009, 8, 160), orbitalTrackMaterials[1]!);
+  trackA.rotation.set(1.08, 0.42, 0);
+  trackB.rotation.set(-0.92, -0.55, 0.35);
+  core.add(trackA, trackB);
+  const coreLight = new PointLight(coreColorB, 52, 20, 1.3); core.add(coreLight);
   const sparkCount = options.tier === 'low' ? 360 : 900, sparkPos = new Float32Array(sparkCount * 3);
   for (let i = 0; i < sparkCount; i++) {
     const a = (i / sparkCount) * Math.PI * 2 + (rand() - 0.5) * 0.08;
     const r = 3.28 + (rand() - 0.5) * 0.72 * rand();
-    const h = (rand() - 0.5) * 0.16;
+    const h = (rand() - 0.5) * 0.18;
     sparkPos[i * 3] = Math.cos(a) * r; sparkPos[i * 3 + 1] = h; sparkPos[i * 3 + 2] = Math.sin(a) * r;
   }
   const glow = glowTexture();
@@ -244,12 +254,21 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
     fragmentShader: 'uniform vec3 uColor; uniform vec3 uColor2; varying float vT; void main(){ float r = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, r); gl_FragColor = vec4(mix(uColor, uColor2, vT) + smoothstep(0.18, 0.0, r) * 0.55, a * a * 0.6 + smoothstep(0.22, 0.05, r) * 0.9); }',
     transparent: true, depthWrite: false, blending: AdditiveBlending,
   });
-  const halo = new Points(sparkGeometry, sparkMaterial); halo.rotation.x = 1.28; core.add(halo);
+  const halo = new Points(sparkGeometry, sparkMaterial); halo.rotation.x = 1.2; core.add(halo);
+  // Secondary polar spark stream orbiting perpendicular to the equatorial halo.
+  const polarCount = options.tier === 'low' ? 140 : 320, polarPos = new Float32Array(polarCount * 3);
+  for (let i = 0; i < polarCount; i++) {
+    const a = (i / polarCount) * Math.PI * 2;
+    const r = 2.02 + (rand() - 0.5) * 0.28 * rand();
+    polarPos[i * 3] = Math.cos(a) * r; polarPos[i * 3 + 1] = Math.sin(a) * r; polarPos[i * 3 + 2] = (rand() - 0.5) * 0.14;
+  }
+  const polarGeometry = new BufferGeometry(); polarGeometry.setAttribute('position', new BufferAttribute(polarPos, 3));
+  const haloPolar = new Points(polarGeometry, sparkMaterial); haloPolar.rotation.set(0.45, 0.9, 0); core.add(haloPolar);
   const auraMaterial = new SpriteMaterial({map: glow, color: coreColorB, transparent: true, opacity: 0.48, blending: AdditiveBlending, depthWrite: false});
-  const aura = new Sprite(auraMaterial); aura.scale.setScalar(10.5); core.add(aura);
-  const orbitA = new PointLight(coreColorA, 90, 30, 1.5), orbitB = new PointLight(coreColorC, 90, 30, 1.5); core.add(orbitA, orbitB);
+  const aura = new Sprite(auraMaterial); aura.scale.setScalar(10.8); core.add(aura);
+  const orbitA = new PointLight(coreColorA, 95, 30, 1.5), orbitB = new PointLight(coreColorC, 95, 30, 1.5); core.add(orbitA, orbitB);
   core.position.set(0, 0.5, -18);
-  let activeGame: string | null = null;
+  let activeGame: string | null = null, surge = 1.25, gimbalTime = 0;
   const targetA = new Color(), targetB = new Color(), targetC = new Color(), tmpColor = new Color();
   const baseCamera = new PerspectiveCamera(55, 1, 0.1, 120);
 
@@ -288,17 +307,19 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
       const distance = (0 - baseCamera.position.z) / tmp.z;
       coreTarget.copy(baseCamera.position).addScaledVector(tmp, distance);
       const unitsPerPixel = 2 * Math.tan(baseCamera.fov * Math.PI / 360) * distance / window.innerHeight;
-      scaleTarget = Math.min(rect.width, rect.height) * 0.48 * unitsPerPixel / 3.15; gainTarget = 1;
+      scaleTarget = Math.min(rect.width, rect.height) * 0.48 * unitsPerPixel / 3.45; gainTarget = 1;
     } else coreTarget.set(0, 0.5, -18);
     const k = motion ? 1 - Math.exp(-dt * (visible ? 9 : 2.5)) : 1;
     core.position.lerp(coreTarget, k); coreScale += (scaleTarget - coreScale) * k; coreGain += (gainTarget - coreGain) * k;
     core.scale.setScalar(coreScale);
-    plasmaUniforms.uPower.value = (0.96 + Math.sin(time * 1.8) * 0.08) * (0.35 + coreGain * 0.72);
-    auraMaterial.opacity = (0.38 + Math.sin(time * 1.1) * 0.06) * coreGain;
-    ringLedMaterials.forEach(m => { m.opacity = 0.32 + 0.65 * coreGain; });
-    crystalEdgeMat.opacity = 0.35 + 0.6 * coreGain;
-    coreLight.intensity = 16 + 34 * coreGain;
-    orbitA.intensity = orbitB.intensity = 30 + 68 * coreGain;
+    const surgeBoost = 1 + surge * 0.55;
+    plasmaUniforms.uPower.value = (0.98 + Math.sin(time * 2.1) * 0.1) * (0.35 + coreGain * 0.72) * surgeBoost;
+    auraMaterial.opacity = (0.4 + Math.sin(time * 1.1) * 0.06) * coreGain;
+    ringLedMaterials.forEach(m => { m.opacity = Math.min(1, (0.34 + 0.65 * coreGain) * (0.95 + surge * 0.25)); });
+    orbitalTrackMaterials.forEach(m => { m.opacity = 0.12 + 0.28 * coreGain; });
+    crystalEdgeMat.opacity = Math.min(1, (0.38 + 0.6 * coreGain) * (0.95 + surge * 0.25));
+    coreLight.intensity = (18 + 38 * coreGain) * surgeBoost;
+    orbitA.intensity = orbitB.intensity = (32 + 72 * coreGain) * surgeBoost;
   }
 
   function updateCoreColors(dt: number) {
@@ -324,6 +345,8 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
     ringLedMaterials[0]?.color.copy(coreColorA);
     ringLedMaterials[1]?.color.copy(coreColorB);
     ringLedMaterials[2]?.color.copy(coreColorC);
+    orbitalTrackMaterials[0]?.color.copy(coreColorA);
+    orbitalTrackMaterials[1]?.color.copy(coreColorC);
     crystalEdgeMat.color.copy(coreColorA);
     (crystalShell.material as MeshStandardMaterial).emissive.copy(coreColorB);
     coreLight.color.copy(coreColorB);
@@ -333,7 +356,10 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
   }
 
   function render(dt: number) {
-    time += dt * (1 + warp * 5); warp = Math.max(0, warp - dt * 1.4);
+    time += dt * (1 + warp * 5);
+    warp = Math.max(0, warp - dt * 1.4);
+    surge = motion ? Math.max(0, surge * Math.exp(-dt * 1.35) - dt * 0.02) : 0;
+    gimbalTime += dt * (1 + surge * 2.4 + warp * 1.8);
     mouse.sx += (mouse.x - mouse.sx) * Math.min(1, dt * 3.5); mouse.sy += (mouse.y - mouse.sy) * Math.min(1, dt * 3.5);
     smoothScroll += (scroll - smoothScroll) * (motion ? Math.min(1, dt * 6) : 1);
     yaw += (yawTarget - yaw) * Math.min(1, dt * 1.6);
@@ -354,18 +380,33 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
     cursorLight.position.set(mouse.sx * 14, mouse.sy * 9, 6);
     updateCoreColors(dt);
     placeCore(dt);
-    // Strictly symmetric, wobble-free rotation: central crystal rotates smoothly; concentric rings counter-rotate on Z.
-    crystalGroup.rotation.y += dt * 0.28;
-    crystalGroup.rotation.z -= dt * 0.08;
-    plasma.rotation.y += dt * 0.16;
-    rings.forEach(ring => {
-      const speed = (ring.userData['speed'] as number) || 0.2;
-      ring.rotation.z += dt * speed;
-    });
-    halo.rotation.y += dt * 0.16;
-    halo.rotation.x = 1.28;
-    orbitA.position.set(Math.cos(time * 0.75) * 4.2, Math.sin(time * 0.55) * 2.2, Math.sin(time * 0.75) * 4.2);
-    orbitB.position.set(Math.cos(time * 0.75 + Math.PI) * 4.2, Math.sin(time * 0.55 + Math.PI) * 2.2, Math.sin(time * 0.75 + Math.PI) * 4.2);
+    // Tactile 3D tilt following cursor without moving core.position (keeps desktop anchor rock-solid).
+    core.rotation.y += (mouse.sx * 0.28 - core.rotation.y) * Math.min(1, dt * 3.2);
+    core.rotation.x += (-mouse.sy * 0.22 - core.rotation.x) * Math.min(1, dt * 3.2);
+    // Breathing crystal reactor pulse & dual-axis 3D crystal spin.
+    const pulse = 1 + Math.sin(time * 1.9) * 0.042 + surge * 0.06;
+    crystalGroup.scale.setScalar(pulse);
+    crystalGroup.rotation.y += dt * (0.34 + surge * 0.8);
+    crystalGroup.rotation.x += dt * (0.16 + surge * 0.3);
+    plasma.rotation.y -= dt * 0.22;
+    // Cinematic nested 3D gyroscopic armillary choreography (orthogonal axes, zero chaotic wobble).
+    const inner = gimbals[0]!, middle = gimbals[1]!, outer = gimbals[2]!;
+    // Inner ring: brisk core containment orbit.
+    inner.gimbal.rotation.set(0.58 + Math.cos(gimbalTime * 0.55) * 0.34, -gimbalTime * 0.62, Math.sin(gimbalTime * 0.4) * 0.2);
+    inner.ring.rotation.z = gimbalTime * inner.spinSpeed;
+    // Middle ring: sweeping orthogonal cross-plane orbit.
+    middle.gimbal.rotation.set(gimbalTime * 0.38, Math.sin(gimbalTime * 0.32 + 1.0) * 0.42, Math.PI / 4 + Math.cos(gimbalTime * 0.28) * 0.24);
+    middle.ring.rotation.z = gimbalTime * middle.spinSpeed;
+    // Outer ring: majestic slow horizon precession.
+    outer.gimbal.rotation.set(0.42 + Math.sin(gimbalTime * 0.26) * 0.28, gimbalTime * 0.24, Math.cos(gimbalTime * 0.2) * 0.14);
+    outer.ring.rotation.z = gimbalTime * outer.spinSpeed;
+    // Opposing orbital energy tracks & dual precessing spark streams.
+    trackA.rotation.set(1.08 + Math.sin(gimbalTime * 0.22) * 0.18, 0.42 + gimbalTime * 0.14, Math.cos(gimbalTime * 0.18) * 0.12);
+    trackB.rotation.set(-0.92 + Math.cos(gimbalTime * 0.2) * 0.2, -0.55 - gimbalTime * 0.12, 0.35 + Math.sin(gimbalTime * 0.16) * 0.16);
+    halo.rotation.set(1.2 + Math.sin(gimbalTime * 0.3) * 0.2, gimbalTime * 0.22, Math.cos(gimbalTime * 0.24) * 0.16);
+    haloPolar.rotation.set(0.45 + Math.cos(gimbalTime * 0.36) * 0.25, 0.9 - gimbalTime * 0.3, Math.sin(gimbalTime * 0.28) * 0.22);
+    orbitA.position.set(Math.cos(time * 0.78) * 4.2, Math.sin(time * 0.56) * 2.4, Math.sin(time * 0.78) * 4.2);
+    orbitB.position.set(Math.cos(time * 0.78 + Math.PI) * 4.2, Math.sin(time * 0.56 + Math.PI) * 2.4, Math.sin(time * 0.78 + Math.PI) * 4.2);
     dimensions.update(dt, canvas.width, canvas.height, quiet, motion);
     models.update(dt, dimensions.current(), camera, quiet, motion, smoothScroll);
     renderer.render(scene, camera);
@@ -415,7 +456,7 @@ export function createUniverse(canvas: HTMLCanvasElement, options: UniverseOptio
       let hash = 0; for (let i = 0; i < path.length; i++) hash = (hash * 31 + path.charCodeAt(i)) | 0;
       const unit = ((hash % 1000) + 1000) % 1000 / 1000;
       yawTarget = path === '/' ? 0 : (unit - 0.5) * 0.5; zoomTarget = path === '/' ? 14 : 13 + unit * 3;
-      warp = motion ? 1 : 0; anchor = null; anchorAge = 99;
+      warp = motion ? 1 : 0; surge = motion ? 1.1 : 0; anchor = null; anchorAge = 99;
       if (!motion) { window.setTimeout(request, 60); window.setTimeout(request, 400); }
     },
     setQuiet(value) { quiet = value; if (!motion) request(); },
