@@ -4,14 +4,31 @@ import {z} from 'zod';
 import {requireSupabaseAuth} from '@/integrations/supabase/auth-middleware';
 import {actionSchema} from './verse/cloud';
 import {achievements,gamingAvatars} from './verse/data';
+import {checkAdminRateLimit,isAdminAction,validateSelfActionGuard} from './verse/admin-tools';
 export const verseAction=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((value:unknown)=>actionSchema.parse(value)).handler(async({data,context})=>{
+ if(isAdminAction(data.action)){
+  const selfError=validateSelfActionGuard(data,context.userId);
+  if(selfError)throw new Error(selfError);
+  const limit=checkAdminRateLimit(context.userId,data.action);
+  if(!limit.allowed){
+   const seconds=Math.ceil(limit.retryAfterMs/1000);
+   throw new Error(`Too many administrator requests. Please wait ${seconds}s and try again.`);
+  }
+ }
  const {data:result,error}=await context.supabase.rpc('verse_action',{action:data.action,payload:data.payload});
  if(error){
   console.error('Verse action failed',error.code,error.message);
+  if(isAdminAction(data.action)){
+   console.warn('[ADMIN_AUDIT_DENIED]',JSON.stringify({actorId:context.userId,action:data.action,code:error.code,at:new Date().toISOString()}));
+  }
   if(error.code==='23505')throw new Error('That player name is already taken.');
   if(error.code==='42501')throw new Error('You do not have permission to perform that action.');
   if(error.code==='22P02'||error.code==='23514')throw new Error('Please check your input and try again.');
   throw new Error('Unable to complete that action. Please try again.');
+ }
+ if(isAdminAction(data.action)){
+  const targetId='id' in data.payload?data.payload.id:null;
+  console.info('[ADMIN_AUDIT]',JSON.stringify({actorId:context.userId,action:data.action,targetId,at:new Date().toISOString()}));
  }
  return result;
 });

@@ -17,6 +17,8 @@ type ConfirmDialogProps = {
   cancelLabel?: string;
   danger?: boolean;
   disabled?: boolean;
+  requireText?: string | undefined;
+  requireLabel?: string | undefined;
   onConfirm: () => void;
 };
 
@@ -29,12 +31,21 @@ export function ConfirmDialog({
   cancelLabel = 'Cancel',
   danger = false,
   disabled = false,
+  requireText,
+  requireLabel,
   onConfirm,
 }: ConfirmDialogProps) {
   const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const locked = Boolean(requireText) && typed.trim() !== requireText?.trim();
+
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (!next) setTyped('');
+  };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild disabled={disabled}>
         {trigger}
       </DialogTrigger>
@@ -43,6 +54,19 @@ export function ConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
+        {requireText && (
+          <label className="confirm-type-guard">
+            <span>{requireLabel ?? `Type "${requireText}" to confirm`}</span>
+            <input
+              type="text"
+              value={typed}
+              onChange={e => setTyped(e.target.value)}
+              placeholder={requireText}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </label>
+        )}
         <div className="hero-actions confirm-dialog-actions">
           <DialogClose asChild>
             <button type="button" className="button secondary small">
@@ -51,9 +75,11 @@ export function ConfirmDialog({
           </DialogClose>
           <button
             type="button"
+            disabled={locked}
             className={`button small ${danger ? 'confirm-danger' : ''}`}
             onClick={() => {
-              setOpen(false);
+              if (locked) return;
+              handleOpenChange(false);
               onConfirm();
             }}
           >
