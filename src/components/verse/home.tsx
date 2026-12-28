@@ -22,32 +22,28 @@ function realTopGameId(platformGames?: Record<string, {plays: number}> | null): 
   return leader && best >= 5 && !tie ? leader : null;
 }
 
-export function GameCards({filter = 'All games', query = '', bento = false}: {filter?: string; query?: string; bento?: boolean}) {
+export function GameCards({filter = 'All games', query = ''}: {filter?: string; query?: string; bento?: boolean}) {
   const {state} = useVerse();
   const topGameId = realTopGameId(state.platform?.games);
   const list = games.filter(g => (filter === 'All games' || g.category === filter) && g.name.toLowerCase().includes(query.toLowerCase()));
-  return <div className={`game-grid ${bento ? 'bento' : ''}`}>{list.map(g => {
-    const look = gameStyle[g.id], disabled = state.admin.disabled.includes(g.id), index = games.findIndex(x => x.id === g.id) + 1;
+  return <div className="game-grid">{list.map(g => {
+    const look = gameStyle[g.id], disabled = state.admin.disabled.includes(g.id);
     const isFanFavorite = topGameId === g.id;
     const plays = state.platform?.games[g.id]?.plays ?? 0;
-    return <article className="game-card" data-game={g.id} data-tilt="" key={g.id} style={{'--game-color': g.color} as React.CSSProperties}>
+    return <article className="game-card" data-game={g.id} key={g.id} style={{'--game-color': g.color} as React.CSSProperties}>
       <Link to="/games/$gameId" params={{gameId: g.id}} className="cover" aria-label={`${g.name} — open game`}>
-        <img src={g.screenshot} alt={`${g.name} live gameplay screenshot`} loading="lazy" decoding="async" width={768} height={432}/>
-        <span className="cover-fx" aria-hidden="true"/>
+        <img src={g.image} alt={`${g.name} game artwork`} loading="lazy" decoding="async" width={768} height={432}/>
         <span className="cover-tag" title={isFanFavorite ? `Most played game (${plays.toLocaleString()} real plays)` : undefined}>{isFanFavorite ? 'FAN FAVORITE' : g.tag}</span>
-        <span className="cover-index" aria-hidden="true">0{index}</span>
-        <span className="cover-glyph" aria-hidden="true"><GameIcon id={g.id} size={20}/></span>
         <span className="cover-intel"><b>Controls</b><span className="controls-desktop">{g.controls}</span><span className="controls-touch">{g.touchControls}</span></span>
       </Link>
       <div className="game-card-body">
-        <span className="game-category"><i/>{g.category} · {look.skill}</span>
+        <span className="game-category">{g.tag} · {g.category}</span>
         <h3>{g.name}</h3>
         <p>{state.admin.descriptions[g.id] || g.description}</p>
         <div className="game-meta">
-          <span className="difficulty"><em>Difficulty</em><span className="bars" aria-hidden="true">{[1, 2, 3, 4, 5].map(n => <i key={n} className={n <= look.rating ? 'on' : ''}/>)}</span><b>{look.difficulty}</b></span>
+          <span className="difficulty"><em>Difficulty:</em><span className="bars" aria-label={`Difficulty ${look.rating} of 5`}>{[1, 2, 3, 4, 5].map(n => <i key={n} className={n <= look.rating ? 'on' : ''}/>)}</span></span>
           <span className="session"><Clock size={13}/>{look.session}</span>
         </div>
-        <div className="game-extra"><span><Gamepad2 size={13}/>Single player</span><span>{look.format}</span></div>
         <Link to="/games/$gameId" params={{gameId: g.id}} className="game-play">{disabled ? 'Currently disabled' : 'Play now'}<ArrowRight size={15}/></Link>
       </div>
     </article>;

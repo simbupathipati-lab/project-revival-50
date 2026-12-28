@@ -172,61 +172,33 @@ html{scrollbar-color:#3a3f7a #04050d;scroll-behavior:smooth}
   .stats-strip strong,.stats-strip strong small{font-family:var(--font-display);font-size:16px;font-weight:600;letter-spacing:.03em}
   .stats-strip p{font-size:13px;color:var(--muted);margin-top:4px}
 
-  /* ---------- game cards ---------- */
-  .game-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
-  .game-grid.bento{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .game-grid.bento .game-card:nth-child(1),.game-grid.bento .game-card:nth-child(6){grid-column:span 2}
-  .game-card{position:relative;display:flex;flex-direction:column;overflow:hidden;border-radius:26px;border:1px solid color-mix(in oklab,var(--game-color) 26%,transparent);background:linear-gradient(170deg,color-mix(in oklab,var(--game-color) 9%,rgb(16 18 46 / .74)),rgb(7 8 24 / .86));box-shadow:inset 0 1px 0 #ffffff10,0 30px 60px -36px #000;transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--lift,0px));transition:transform .4s var(--ease),border-color .35s,box-shadow .35s;will-change:transform}
-  .game-card[data-game=gravity]{border-radius:30px 8px 30px 8px}
-  .game-card[data-game=detective]{border-radius:8px 30px 8px 30px}
-  .game-card[data-game=time]{border-radius:30px 30px 8px 30px}
-  .game-card[data-game=shadow]{border-radius:8px 30px 30px 30px}
-  .game-card[data-game=survivor]{border-radius:30px 8px 8px 30px}
-  .game-card::before{content:'';position:absolute;inset:0;z-index:4;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--spin),transparent 0 62%,var(--game-color) 82%,#fff 88%,var(--game-color) 94%,transparent 100%);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;opacity:.5;pointer-events:none;animation:border-spin 6s linear infinite;transition:opacity .35s}
-  .game-card:nth-child(2n)::before{animation-duration:8s;animation-direction:reverse}
-  .game-card::after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(460px circle at var(--mx,50%) var(--my,0%),color-mix(in oklab,var(--game-color) 24%,transparent),transparent 62%);opacity:0;transition:opacity .35s}
-  .game-card:hover,.game-card:focus-within{--lift:-9px;transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--lift,0px));border-color:color-mix(in oklab,var(--game-color) 75%,transparent);box-shadow:inset 0 1px 0 #ffffff1c,0 36px 70px -34px var(--game-color),0 0 54px -16px var(--game-color)}
-  .game-card:hover::before,.game-card:focus-within::before{opacity:1}
-  .game-card:hover::after{opacity:1}
-  .cover{position:relative;display:block;height:200px;overflow:hidden;flex-shrink:0}
-  .bento .game-card:nth-child(1) .cover,.bento .game-card:nth-child(6) .cover{height:240px}
-  .cover img{width:100%;height:100%;object-fit:cover;transform:scale(1.01);transition:transform .9s var(--ease),filter .5s}
-  .game-card:hover .cover img,.game-card:focus-within .cover img{transform:scale(1.1);filter:saturate(1.2) brightness(1.08)}
-  .cover::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgb(4 5 13 / .18) 0%,transparent 34%,rgb(8 9 26 / .96) 100%)}
-  .cover-fx{position:absolute;inset:0;z-index:1;opacity:.5;mix-blend-mode:screen;transition:opacity .4s;--c:var(--game-color)}
-  .game-card:hover .cover-fx{opacity:.95}
-  [data-game=gravity] .cover-fx{background:repeating-linear-gradient(115deg,transparent 0 26px,var(--c) 26px 27px);mask-image:linear-gradient(90deg,transparent 30%,#000)}
-  [data-game=detective] .cover-fx{background:repeating-radial-gradient(circle at 82% 26%,transparent 0 11px,var(--c) 11px 12px);mask-image:radial-gradient(circle at 82% 26%,#000 0,transparent 46%)}
-  [data-game=time] .cover-fx{background:repeating-conic-gradient(from 0deg at 80% 30%,var(--c) 0 1.2deg,transparent 1.2deg 15deg);mask-image:radial-gradient(circle at 80% 30%,transparent 12%,#000 13%,#000 30%,transparent 31%)}
-  [data-game=color] .cover-fx{background:radial-gradient(circle,var(--c) 1.6px,transparent 2.2px) 0 0/18px 18px;mask-image:linear-gradient(200deg,#000,transparent 62%)}
-  [data-game=shadow] .cover-fx{background:conic-gradient(from 150deg at 76% -6%,transparent 0deg,var(--c) 22deg,transparent 46deg);opacity:.7}
-  [data-game=survivor] .cover-fx{background:linear-gradient(var(--c) 1px,transparent 1px) 0 0/30px 30px,linear-gradient(90deg,var(--c) 1px,transparent 1px) 0 0/30px 30px;mask-image:radial-gradient(circle at 78% 30%,#000,transparent 58%)}
-  .cover-tag{position:absolute;z-index:2;left:16px;top:16px;font-family:var(--font-display);font-size:10.5px;font-weight:600;letter-spacing:.18em;padding:6px 10px;border:1px solid color-mix(in oklab,var(--game-color) 60%,transparent);border-radius:8px;color:#fff;background:rgb(4 5 13 / .62);backdrop-filter:blur(6px)}
-  .cover-index{position:absolute;z-index:2;right:64px;top:14px;font-family:var(--font-display);font-size:34px;font-weight:700;line-height:1;color:transparent;-webkit-text-stroke:1px color-mix(in oklab,var(--game-color) 80%,#fff);opacity:.75}
-  .cover-glyph{position:absolute;z-index:2;right:14px;top:14px;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:var(--game-color);background:rgb(4 5 13 / .62);border:1px solid color-mix(in oklab,var(--game-color) 55%,transparent);box-shadow:0 0 22px -6px var(--game-color);backdrop-filter:blur(6px)}
-  .cover-intel{position:absolute;z-index:2;left:12px;right:12px;bottom:12px;padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.5;color:#e9edff;background:rgb(4 5 13 / .78);border:1px solid color-mix(in oklab,var(--game-color) 45%,transparent);backdrop-filter:blur(10px);opacity:0;transform:translateY(14px);transition:opacity .35s,transform .35s var(--ease)}
-  .cover-intel b{display:block;font-family:var(--font-display);font-size:10px;letter-spacing:.24em;color:var(--game-color);margin-bottom:3px;text-transform:uppercase}
+  /* ---------- game cards (Obsidian Glass) ---------- */
+  .game-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .game-card{position:relative;display:flex;flex-direction:column;overflow:hidden;border-radius:20px;border:1px solid rgb(255 255 255 / .1);background:linear-gradient(180deg,rgb(16 19 38 / .88),rgb(9 11 24 / .94));box-shadow:inset 0 1px 0 rgb(255 255 255 / .06),0 22px 48px -28px #000;transition:transform .3s var(--ease),border-color .3s,box-shadow .3s}
+  .game-card::before,.game-card::after{display:none}
+  .game-card:hover,.game-card:focus-within{transform:translateY(-6px);border-color:color-mix(in oklab,var(--game-color) 62%,rgb(255 255 255 / .15));box-shadow:inset 0 1px 0 rgb(255 255 255 / .1),0 28px 60px -28px color-mix(in oklab,var(--game-color) 50%,#000)}
+  .cover{position:relative;display:block;height:auto;aspect-ratio:16/9;overflow:hidden;flex-shrink:0;background:#070a18}
+  .cover img{width:100%;height:100%;object-fit:cover;transition:transform .6s var(--ease),filter .4s}
+  .game-card:hover .cover img,.game-card:focus-within .cover img{transform:scale(1.045);filter:brightness(1.06) saturate(1.08)}
+  .cover::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgb(4 5 13 / .14) 0%,transparent 42%,rgb(12 15 32 / .94) 100%)}
+  .cover-tag{position:absolute;z-index:2;left:14px;top:14px;font-family:var(--font-display);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:5px 11px;border:1px solid color-mix(in oklab,var(--game-color) 65%,transparent);border-radius:999px;color:#fff;background:color-mix(in oklab,var(--game-color) 28%,rgb(6 9 20 / .72));backdrop-filter:blur(8px)}
+  .cover-intel{position:absolute;z-index:2;left:12px;right:12px;bottom:10px;padding:9px 11px;border-radius:10px;font-size:11.5px;line-height:1.45;color:#e9edff;background:rgb(6 8 20 / .84);border:1px solid color-mix(in oklab,var(--game-color) 42%,transparent);backdrop-filter:blur(10px);opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s var(--ease)}
+  .cover-intel b{display:block;font-family:var(--font-display);font-size:9.5px;letter-spacing:.18em;color:var(--game-color);margin-bottom:2px;text-transform:uppercase}
   .game-card:hover .cover-intel,.game-card:focus-within .cover-intel{opacity:1;transform:none}
-  .game-card-body{position:relative;z-index:2;display:flex;flex-direction:column;flex:1;padding:18px 20px 20px}
-  .game-category{display:flex;align-items:center;gap:8px;font-family:var(--font-display);font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--game-color)}
-  .game-category i{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
-  .game-card h3{font-family:var(--font-display);font-size:clamp(20px,1.7vw,26px);font-weight:700;letter-spacing:.01em;margin-top:9px;color:#fff}
-  .game-card p{font-size:14px;line-height:1.55;color:var(--muted);margin-top:8px;min-height:0}
-  .game-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--soft)}
-  .difficulty{display:flex;align-items:center;gap:9px}
-  .difficulty em{font-style:normal;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
-  .difficulty b{font-weight:600;color:#fff}
-  .bars{display:flex;gap:3px;align-items:flex-end}
-  .bars i{width:5px;height:12px;border-radius:2px;background:rgb(255 255 255 / .14);transform:skewX(-14deg)}
-  .bars i.on{background:var(--game-color);box-shadow:0 0 8px var(--game-color)}
-  .session{display:flex;align-items:center;gap:6px}
-  .game-extra{display:grid;grid-template-rows:0fr;font-size:12.5px;color:var(--muted);transition:grid-template-rows .4s var(--ease),margin .4s var(--ease),opacity .3s;opacity:0}
-  .game-extra>span{display:flex;align-items:center;gap:6px;overflow:hidden;min-height:0}
-  .game-extra{grid-template-columns:auto auto;justify-content:space-between;gap:0 10px}
-  .game-card:hover .game-extra,.game-card:focus-within .game-extra{grid-template-rows:1fr;margin-top:10px;opacity:1}
-  .game-play{margin-top:auto;position:relative;top:16px;margin-bottom:16px;padding:13px;border-radius:13px;font-family:var(--font-display);font-size:13.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:color-mix(in oklab,var(--game-color) 70%,#fff);background:color-mix(in oklab,var(--game-color) 12%,transparent);border:1px solid color-mix(in oklab,var(--game-color) 45%,transparent);transition:background .3s,color .3s,box-shadow .3s}
-  .game-play svg{transition:transform .3s var(--ease)}
-  .game-play:hover,.game-card:hover .game-play{background:var(--game-color);color:#05060f;box-shadow:0 10px 30px -10px var(--game-color)}
+  .game-card-body{position:relative;z-index:2;display:flex;flex-direction:column;flex:1;padding:16px 20px 20px}
+  .game-category{display:block;font-family:var(--font-display);font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--game-color)}
+  .game-card h3{font-family:var(--font-display);font-size:clamp(19px,1.5vw,23px);font-weight:700;letter-spacing:.03em;text-transform:uppercase;margin-top:6px;color:#fff;line-height:1.15}
+  .game-card p{font-size:13.5px;line-height:1.5;color:var(--muted);margin-top:7px;min-height:0}
+  .game-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0 14px;padding-top:12px;border-top:1px solid rgb(255 255 255 / .08);font-size:12px;color:var(--muted)}
+  .difficulty{display:flex;align-items:center;gap:8px}
+  .difficulty em{font-style:normal;font-size:11.5px;letter-spacing:.02em;text-transform:none;color:var(--dim)}
+  .bars{display:flex;gap:3px;align-items:center}
+  .bars i{width:9px;height:9px;border-radius:2px;background:rgb(255 255 255 / .12);transform:none}
+  .bars i.on{background:var(--game-color);box-shadow:0 0 8px color-mix(in oklab,var(--game-color) 65%,transparent)}
+  .session{display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;color:var(--soft)}
+  .game-play{margin-top:auto;position:relative;top:0;margin-bottom:0;min-height:42px;padding:10px 14px;border-radius:10px;font-family:var(--font-display);font-size:12.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:color-mix(in oklab,var(--game-color) 72%,#fff);background:color-mix(in oklab,var(--game-color) 14%,rgb(12 15 30 / .8));border:1px solid color-mix(in oklab,var(--game-color) 52%,transparent);transition:background .25s,color .25s,box-shadow .25s,border-color .25s}
+  .game-play svg{transition:transform .25s var(--ease)}
+  .game-play:hover,.game-card:hover .game-play{background:color-mix(in oklab,var(--game-color) 88%,#fff);border-color:var(--game-color);color:#05060f;box-shadow:0 10px 26px -10px var(--game-color)}
   .game-play:hover svg{transform:translateX(4px)}
 
   /* ---------- missions ---------- */
@@ -490,10 +462,10 @@ html{scrollbar-color:#3a3f7a #04050d;scroll-behavior:smooth}
     .hero-actions .button{flex:1;min-width:200px;padding:16px 18px}
     .hero-bottom{gap:10px 18px;margin-top:26px;font-size:10.5px}
     .section-header{flex-wrap:wrap}
-    .game-grid,.game-grid.bento,.challenge-grid{grid-template-columns:1fr;gap:18px}
-    .cover,.bento .game-card:nth-child(1) .cover,.bento .game-card:nth-child(6) .cover{height:190px}
-    .game-card-body{padding:16px 16px 18px}
-    .game-card h3{font-size:22px}
+    .game-grid,.challenge-grid{grid-template-columns:1fr;gap:18px}
+    .cover{height:auto;aspect-ratio:16/9}
+    .game-card-body{padding:16px}
+    .game-card h3{font-size:20px}
     .cover-tag{left:12px;top:12px;font-size:10px}
     .panel{padding:20px}
     .announcement{flex-wrap:wrap;padding:20px}
@@ -540,8 +512,7 @@ html{scrollbar-color:#3a3f7a #04050d;scroll-behavior:smooth}
     .filter-tabs::-webkit-scrollbar{display:none}
     .filter-tabs button{flex:0 0 auto;min-height:42px}
     .game-play{min-height:48px}
-    .game-card{border-radius:22px}
-    .game-card[data-game=gravity],.game-card[data-game=detective],.game-card[data-game=time],.game-card[data-game=shadow],.game-card[data-game=survivor]{border-radius:22px}
+    .game-card{border-radius:20px}
     .game-card-body{padding:16px}
     .game-modal-actions{grid-template-columns:1fr}
     .game-start-button{width:100%;min-height:56px;font-size:16px}
