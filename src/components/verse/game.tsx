@@ -70,6 +70,30 @@ export function GamePage({id}:{id:string}){const g=games.find(g=>g.id===id);cons
   return()=>{document.documentElement.classList.remove('is-playing');};
  },[phase]);
  useEffect(()=>{
+  if(phase!=='play'||typeof window==='undefined')return;
+  const root=document.documentElement;
+  const syncViewport=()=>{
+   const vv=window.visualViewport;
+   const h=Math.round(vv?vv.height:window.innerHeight);
+   const top=Math.round(vv?vv.offsetTop:0);
+   root.style.setProperty('--fs-vh',`${h}px`);
+   root.style.setProperty('--fs-top',`${top}px`);
+  };
+  syncViewport();
+  window.addEventListener('resize',syncViewport);
+  window.addEventListener('orientationchange',syncViewport);
+  window.visualViewport?.addEventListener('resize',syncViewport);
+  window.visualViewport?.addEventListener('scroll',syncViewport);
+  return()=>{
+   window.removeEventListener('resize',syncViewport);
+   window.removeEventListener('orientationchange',syncViewport);
+   window.visualViewport?.removeEventListener('resize',syncViewport);
+   window.visualViewport?.removeEventListener('scroll',syncViewport);
+   root.style.removeProperty('--fs-vh');
+   root.style.removeProperty('--fs-top');
+  };
+ },[phase]);
+ useEffect(()=>{
   const hidden=()=>{if(document.hidden&&phase==='play')setPaused(true);};
   const key=(e:KeyboardEvent)=>{
    if(phase!=='play')return;
