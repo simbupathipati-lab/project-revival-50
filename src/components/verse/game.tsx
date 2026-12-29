@@ -110,15 +110,17 @@ export function GamePage({id}:{id:string}){const g=games.find(g=>g.id===id);cons
    <div className="immersive-stage game-stage">
     {arcade?<ArcadeGame key={run} id={g.id} difficulty={difficulty} mode={mode} paused={paused} end={end} pause={()=>setPaused(true)} sound={sound} cue={cue}/>:<PuzzleGame key={run} id={g.id} difficulty={difficulty} mode={mode} paused={paused} end={end} pause={()=>setPaused(true)} sound={sound} cue={cue}/>}
     {paused&&<div className="pause-overlay" role="dialog" aria-label="Game paused">
-     <Pause size={38}/>
-     <h2>Take a breather.</h2>
-     <p>{g.name} is paused.</p>
-     <p className="immersive-pause-hint"><span className="controls-desktop">{g.controls} · F full screen</span><span className="controls-touch">{g.touchControls}</span></p>
-     <div className="immersive-pause-actions">
-      <button type="button" className="button" onClick={()=>setPaused(false)}><Play size={16}/>Resume</button>
-      <button type="button" className="button secondary" disabled={pending} onClick={start}><RotateCcw size={16}/>Restart</button>
-      <button type="button" className="button secondary" onClick={toggleFullscreen}>{isFullscreen?<Minimize2 size={16}/>:<Maximize2 size={16}/>}{isFullscreen?'Windowed':'Full screen'}</button>
-      <ConfirmDialog trigger={<button type="button" className="button secondary"><LogOut size={16}/>Exit</button>} title="Leave this session?" description="This unfinished session will not save a score or award XP." confirmLabel="Exit session" cancelLabel="Keep playing" onConfirm={exitSession}/>
+     <div className="immersive-pause-card">
+      <span className="immersive-pause-badge" aria-hidden="true"><Pause size={28}/></span>
+      <h2>Paused</h2>
+      <p>{g.name} is standing by.</p>
+      <p className="immersive-pause-hint"><span className="controls-desktop">{g.controls} · F full screen</span><span className="controls-touch">{g.touchControls}</span></p>
+      <div className="immersive-pause-actions">
+       <button type="button" className="button" onClick={()=>setPaused(false)}><Play size={16}/>Resume</button>
+       <button type="button" className="button secondary" disabled={pending} onClick={start}><RotateCcw size={16}/>Restart</button>
+       <button type="button" className="button secondary" onClick={toggleFullscreen}>{isFullscreen?<Minimize2 size={16}/>:<Maximize2 size={16}/>}{isFullscreen?'Windowed':'Full screen'}</button>
+       <ConfirmDialog trigger={<button type="button" className="button secondary"><LogOut size={16}/>Exit</button>} title="Leave this session?" description="This unfinished session will not save a score or award XP." confirmLabel="Exit session" cancelLabel="Keep playing" onConfirm={exitSession}/>
+      </div>
      </div>
     </div>}
    </div>

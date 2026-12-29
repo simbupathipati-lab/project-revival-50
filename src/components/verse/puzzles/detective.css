@@ -77,7 +77,7 @@
 .detective-room .evidence-notebook label{display:block;margin-top:12px}
 .detective-room .solved-portrait{width:120px;height:120px;border-radius:50%;object-fit:cover;border:3px solid #f2c94c;box-shadow:0 0 40px #f2c94c44;animation:case-fade .6s ease-out}
 .detective-room .confession{font-style:italic;color:#f0b56a;max-width:560px}
-@keyframes case-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes case-fade{from{opacity:.78;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes marker-pulse{50%{transform:translateY(-4px)}}
 @keyframes blink{50%{opacity:0}}
 @keyframes wave{to{height:100%}}
@@ -85,5 +85,5 @@
 @keyframes thread{from{opacity:0}to{opacity:1}}
 @keyframes cctv-walk{0%{left:-12%}100%{left:104%}}
 @keyframes cctv-jitter{0%,100%{transform:none}48%{transform:translateX(1px)}50%{transform:translate(-2px,1px)}52%{transform:none}}
-@media(max-width:700px){.evidence-viewer{grid-template-columns:1fr}.evidence-marker b{width:40px;height:40px}.evidence-marker span{display:none}.evidence-marker.open span{display:block}.suspect-card{grid-template-columns:70px 1fr}.suspect-card img{width:70px;height:70px}.case-board{height:380px}.board-suspect{width:min(21%,76px)}.board-suspect span{font-size:8.5px}.board-card{font-size:9.5px;width:28%;min-height:42px;padding:8px 4px 5px}.detective-room .case-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.detective-room .case-tabs::-webkit-scrollbar{display:none}.detective-room .case-tabs button{padding:9px 11px;font-size:11px;min-height:42px;flex:0 0 auto}.suspect-actions button,.challenge button,.board-tools button{min-height:40px}}
+@media(max-width:700px){.evidence-viewer{grid-template-columns:1fr}.evidence-marker b{width:40px;height:40px}.evidence-marker span{display:none}.evidence-marker.open span{display:block}.suspect-card{grid-template-columns:70px 1fr}.suspect-card img{width:70px;height:70px}.case-board{height:380px}.board-suspect{width:min(21%,76px)}.board-suspect span{font-size:8.5px}.board-card{font-size:9.5px;width:28%;min-height:42px;padding:8px 4px 5px}.detective-room .case-tabs{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:2px;width:100%;padding:4px;overflow-x:auto;scrollbar-width:none}.detective-room .case-tabs::-webkit-scrollbar{display:none}.detective-room .case-tabs button{padding:8px 6px;font-size:10px;letter-spacing:0;min-height:40px;white-space:nowrap;flex:1 0 auto}.suspect-actions button,.challenge button,.board-tools button{min-height:40px}}
 @media(prefers-reduced-motion:reduce){.evidence-marker b,.cctv-figure,.cctv-feed,.wave i,.detective-room .case-fade{animation:none}}

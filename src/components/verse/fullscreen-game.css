@@ -28,14 +28,100 @@ html.is-playing .platform .verse-main {
   flex-direction: column;
   width: 100vw;
   height: 100dvh;
-  background:
-    radial-gradient(60% 45% at 50% 0%, color-mix(in oklab, var(--game-color, #22e3ff) 14%, transparent), transparent 72%),
-    #04050d;
+  background: #04050d;
   overflow: hidden;
   overscroll-behavior: none;
   padding-top: env(safe-area-inset-top);
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
+}
+
+/* Slowly breathing neon ambient aura tinted per active game. */
+.immersive-shell::before {
+  content: '';
+  position: absolute;
+  inset: -18%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(50% 42% at 50% 6%, color-mix(in oklab, var(--game-color, #22e3ff) 22%, transparent), transparent 70%),
+    radial-gradient(38% 36% at 14% 92%, color-mix(in oklab, var(--game-color, #22e3ff) 14%, transparent), transparent 70%),
+    radial-gradient(38% 36% at 86% 88%, color-mix(in oklab, var(--violet, #8b5cf6) 14%, transparent), transparent 70%);
+  animation: fs-aura 9s ease-in-out infinite alternate;
+}
+
+.immersive-shell > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes fs-aura {
+  from {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes fs-laser {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+@keyframes fs-halo {
+  0%,
+  100% {
+    box-shadow:
+      0 0 8px var(--game-color, #22e3ff),
+      0 0 0 0 color-mix(in oklab, var(--game-color, #22e3ff) 55%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 12px var(--game-color, #22e3ff),
+      0 0 0 6px transparent;
+  }
+}
+
+@keyframes fs-frame-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--game-color, #22e3ff) 32%, transparent),
+      0 0 36px -14px color-mix(in oklab, var(--game-color, #22e3ff) 55%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--game-color, #22e3ff) 55%, transparent),
+      0 0 54px -12px color-mix(in oklab, var(--game-color, #22e3ff) 78%, transparent);
+  }
+}
+
+@keyframes fs-pause-pop {
+  from {
+    opacity: 0.9;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fs-nudge-float {
+  0%,
+  100% {
+    transform: translateX(-50%) translateY(0);
+  }
+  50% {
+    transform: translateX(-50%) translateY(-4px);
+  }
 }
 
 /* Compact translucent top bar inside full-screen play. */
@@ -49,9 +135,24 @@ html.is-playing .platform .verse-main {
   gap: 10px;
   min-height: 48px;
   padding: 6px 12px;
-  background: rgb(6 8 22 / 0.82);
+  background: rgb(6 8 22 / 0.84);
   border-bottom: 1px solid color-mix(in oklab, var(--game-color, #22e3ff) 28%, rgb(255 255 255 / 0.08));
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
+  overflow: hidden;
+}
+
+/* Sweeping neon laser sheen along bottom border of topbar. */
+.immersive-topbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 50%;
+  height: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--game-color, #22e3ff), #fff, var(--game-color, #22e3ff), transparent);
+  opacity: 0.85;
+  animation: fs-laser 4.2s linear infinite;
 }
 
 .immersive-title {
@@ -73,7 +174,7 @@ html.is-playing .platform .verse-main {
   height: 8px;
   border-radius: 50%;
   background: var(--game-color, #22e3ff);
-  box-shadow: 0 0 10px var(--game-color, #22e3ff);
+  animation: fs-halo 2.2s ease-in-out infinite;
 }
 
 .immersive-title span {
@@ -109,12 +210,19 @@ html.is-playing .platform .verse-main {
   background: rgb(255 255 255 / 0.05);
   border: 1px solid rgb(255 255 255 / 0.14);
   color: #e6eeff;
+  transition: transform 0.16s ease, border-color 0.2s, color 0.2s, background 0.2s, box-shadow 0.2s;
 }
 
 .immersive-actions .icon-button:hover {
   border-color: var(--game-color, #22e3ff);
   color: #fff;
   background: color-mix(in oklab, var(--game-color, #22e3ff) 18%, transparent);
+  box-shadow: 0 0 18px -6px var(--game-color, #22e3ff);
+  transform: translateY(-1px);
+}
+
+.immersive-actions .icon-button:active {
+  transform: scale(0.93);
 }
 
 .immersive-exit {
@@ -132,13 +240,19 @@ html.is-playing .platform .verse-main {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  transition: background 0.2s, border-color 0.2s, color 0.2s;
+  transition: transform 0.16s ease, background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .immersive-exit:hover {
   background: rgb(255 90 110 / 0.26);
   border-color: rgb(255 120 135 / 0.65);
   color: #fff;
+  box-shadow: 0 0 18px -6px rgb(255 90 110 / 0.7);
+  transform: translateY(-1px);
+}
+
+.immersive-exit:active {
+  transform: scale(0.94);
 }
 
 /* Main play viewport filling all remaining vertical space. */
@@ -153,7 +267,7 @@ html.is-playing .platform .verse-main {
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  background: #04060f;
+  background: transparent;
 }
 
 /* Arcade games fill edge-to-edge on both desktop and mobile. */
@@ -170,14 +284,15 @@ html.is-playing .platform .verse-main {
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  background: #04060f;
+  background: transparent;
 }
 
 .immersive-shell[data-kind="arcade"] .hud {
-  padding: 8px 14px;
+  padding: 7px 14px;
   gap: 14px;
-  background: rgb(8 10 26 / 0.9);
+  background: linear-gradient(180deg, rgb(10 13 30 / 0.92), rgb(6 8 22 / 0.78));
   border-bottom: 1px solid color-mix(in oklab, var(--game-color, #22e3ff) 25%, transparent);
+  backdrop-filter: blur(10px);
 }
 
 .immersive-shell[data-kind="arcade"] .hud small {
@@ -188,10 +303,11 @@ html.is-playing .platform .verse-main {
 .immersive-shell[data-kind="arcade"] .hud strong {
   font-size: 17px;
   margin-top: 2px;
+  text-shadow: 0 0 16px color-mix(in oklab, var(--game-color, #22e3ff) 45%, transparent);
 }
 
 .platform .immersive-shell[data-kind="arcade"] .arcade-wrap canvas {
-  width: min(100vw, calc((100dvh - 130px) * 1.875));
+  width: min(100vw, calc((100dvh - 134px) * 1.875));
   height: auto;
   max-width: 100%;
   max-height: 100%;
@@ -200,9 +316,11 @@ html.is-playing .platform .verse-main {
   aspect-ratio: 900 / 480;
   place-self: center;
   display: block;
+  border-radius: 6px;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  animation: fs-frame-glow 4.5s ease-in-out infinite;
 }
 
 /* Desktop slim bottom control hint bar. */
@@ -261,6 +379,44 @@ html.is-playing .platform .verse-main {
   padding-bottom: max(28px, env(safe-area-inset-bottom));
 }
 
+/* Fit the entire Shadow Detective room cleanly on desktop full-screen monitors with zero scrolling. */
+@media (min-width: 901px) {
+  .immersive-shell[data-kind="puzzle"] .shadow-room {
+    padding: 14px 24px 12px;
+  }
+
+  .immersive-shell[data-kind="puzzle"] .shadow-room h2 {
+    font-size: clamp(24px, 2.6vw, 32px);
+  }
+
+  .immersive-shell[data-kind="puzzle"] .shadow-room .shadow-scene {
+    margin-top: 10px;
+    max-width: min(780px, calc((100dvh - 380px) * 16 / 9));
+  }
+
+  .immersive-shell[data-kind="puzzle"] .color-room {
+    padding: 24px 24px 28px;
+  }
+}
+
+/* Theme primary buttons inside fullscreen games with the active game's neon accent. */
+.platform .immersive-shell .button:not(.secondary) {
+  background: linear-gradient(
+    120deg,
+    color-mix(in oklab, var(--game-color, #22e3ff) 78%, #10142a),
+    color-mix(in oklab, var(--game-color, #22e3ff) 96%, #fff)
+  );
+  color: #050814;
+  border-color: color-mix(in oklab, var(--game-color, #22e3ff) 80%, #fff);
+  box-shadow: 0 10px 28px -12px var(--game-color, #22e3ff);
+  font-weight: 700;
+}
+
+.platform .immersive-shell .button:not(.secondary):hover {
+  filter: brightness(1.08);
+  box-shadow: 0 14px 36px -10px var(--game-color, #22e3ff);
+}
+
 /* Soft dismissible portrait-mode rotate hint (arcade only on phones). */
 .rotate-hint {
   display: none;
@@ -281,6 +437,7 @@ html.is-playing .platform .verse-main {
   backdrop-filter: blur(10px);
   white-space: nowrap;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  animation: fs-nudge-float 3s ease-in-out infinite;
 }
 
 .rotate-hint button {
@@ -292,15 +449,69 @@ html.is-playing .platform .verse-main {
   place-items: center;
 }
 
-/* Enhanced pause overlay inside full-screen play. */
+/* Enhanced gaming-vibe frosted pause overlay inside full-screen play. */
 .immersive-shell .pause-overlay {
   position: fixed;
   inset: 0;
   z-index: 20;
-  background: rgb(4 6 16 / 0.86);
-  backdrop-filter: blur(12px);
+  background:
+    radial-gradient(50% 45% at 50% 50%, color-mix(in oklab, var(--game-color, #22e3ff) 14%, transparent), transparent 72%),
+    rgb(3 5 14 / 0.82);
+  backdrop-filter: blur(14px);
   padding: 24px;
   text-align: center;
+}
+
+.immersive-pause-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(500px, 100%);
+  padding: 32px 26px 28px;
+  border-radius: 22px;
+  background: linear-gradient(165deg, rgb(18 22 48 / 0.94), rgb(8 10 24 / 0.96));
+  border: 1px solid color-mix(in oklab, var(--game-color, #22e3ff) 42%, rgb(255 255 255 / 0.1));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 32px 80px -24px #000,
+    0 0 48px -20px var(--game-color, #22e3ff);
+  overflow: hidden;
+  animation: fs-pause-pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.immersive-pause-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--game-color, #22e3ff), transparent);
+}
+
+.immersive-pause-badge {
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  color: var(--game-color, #22e3ff);
+  background: color-mix(in oklab, var(--game-color, #22e3ff) 14%, rgb(10 14 30));
+  border: 1px solid color-mix(in oklab, var(--game-color, #22e3ff) 55%, transparent);
+  box-shadow: 0 0 28px -8px var(--game-color, #22e3ff);
+}
+
+.immersive-pause-card h2 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 38px);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.immersive-pause-card > p {
+  font-size: 13.5px;
+  color: #b4c0dc;
 }
 
 .immersive-pause-actions {
@@ -313,10 +524,10 @@ html.is-playing .platform .verse-main {
 
 .immersive-pause-hint {
   max-width: 420px;
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1.6;
-  color: #9bb0d3;
-  margin-top: 4px;
+  color: #8fa2c8;
+  margin-top: 0;
 }
 
 /* Mobile & touch devices: true mobile-game floating corner controls on top of edge-to-edge canvas! */
@@ -510,7 +721,13 @@ html.is-playing .platform .verse-main {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .immersive-shell {
+  .immersive-shell,
+  .immersive-shell::before,
+  .immersive-topbar::after,
+  .immersive-title i,
+  .platform .immersive-shell[data-kind="arcade"] .arcade-wrap canvas,
+  .rotate-hint,
+  .immersive-pause-card {
     animation: none;
   }
 }
