@@ -1,0 +1,516 @@
+/* Immersive full-screen game shell for both mobile (native game feel) and desktop (full-viewport stage). */
+html.is-playing,
+html.is-playing body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #04050d;
+}
+
+html.is-playing .platform .topbar,
+html.is-playing .platform .dock,
+html.is-playing .platform footer,
+html.is-playing .platform .saving-note {
+  display: none !important;
+}
+
+html.is-playing .platform .verse-main {
+  padding: 0;
+  max-width: none;
+  z-index: auto;
+}
+
+/* Full-viewport play shell sits below Radix Dialog portals (z-51) so Exit confirm stays on top. */
+.immersive-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100dvh;
+  background:
+    radial-gradient(60% 45% at 50% 0%, color-mix(in oklab, var(--game-color, #22e3ff) 14%, transparent), transparent 72%),
+    #04050d;
+  overflow: hidden;
+  overscroll-behavior: none;
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Compact translucent top bar inside full-screen play. */
+.immersive-topbar {
+  position: relative;
+  z-index: 10;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 12px;
+  background: rgb(6 8 22 / 0.82);
+  border-bottom: 1px solid color-mix(in oklab, var(--game-color, #22e3ff) 28%, rgb(255 255 255 / 0.08));
+  backdrop-filter: blur(12px);
+}
+
+.immersive-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #eef1ff;
+}
+
+.immersive-title i {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--game-color, #22e3ff);
+  box-shadow: 0 0 10px var(--game-color, #22e3ff);
+}
+
+.immersive-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.immersive-title em {
+  flex: 0 0 auto;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #ffd76a;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 215 106 / 0.45);
+  background: rgb(255 215 106 / 0.12);
+}
+
+.immersive-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.immersive-actions .icon-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  color: #e6eeff;
+}
+
+.immersive-actions .icon-button:hover {
+  border-color: var(--game-color, #22e3ff);
+  color: #fff;
+  background: color-mix(in oklab, var(--game-color, #22e3ff) 18%, transparent);
+}
+
+.immersive-exit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid rgb(255 120 135 / 0.35);
+  background: rgb(255 90 110 / 0.12);
+  color: #ffb8c2;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.immersive-exit:hover {
+  background: rgb(255 90 110 / 0.26);
+  border-color: rgb(255 120 135 / 0.65);
+  color: #fff;
+}
+
+/* Main play viewport filling all remaining vertical space. */
+.platform .immersive-shell .immersive-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #04060f;
+}
+
+/* Arcade games fill edge-to-edge on both desktop and mobile. */
+.immersive-shell[data-kind="arcade"] .immersive-stage {
+  justify-content: center;
+  align-items: center;
+}
+
+.immersive-shell[data-kind="arcade"] .arcade-wrap {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #04060f;
+}
+
+.immersive-shell[data-kind="arcade"] .hud {
+  padding: 8px 14px;
+  gap: 14px;
+  background: rgb(8 10 26 / 0.9);
+  border-bottom: 1px solid color-mix(in oklab, var(--game-color, #22e3ff) 25%, transparent);
+}
+
+.immersive-shell[data-kind="arcade"] .hud small {
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+}
+
+.immersive-shell[data-kind="arcade"] .hud strong {
+  font-size: 17px;
+  margin-top: 2px;
+}
+
+.platform .immersive-shell[data-kind="arcade"] .arcade-wrap canvas {
+  width: min(100vw, calc((100dvh - 130px) * 1.875));
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 900 / 480;
+  place-self: center;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Desktop slim bottom control hint bar. */
+.immersive-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 6px 14px calc(6px + env(safe-area-inset-bottom));
+  font-size: 11px;
+  color: #93a2c4;
+  background: rgb(6 8 22 / 0.85);
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+  text-align: center;
+}
+
+/* Hide on-screen touch pad on desktop mice unless the player opted into "Touch first". */
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+  .platform:not(.touch-first) .immersive-shell[data-kind="arcade"] .touch-controls {
+    display: none;
+  }
+}
+
+/* Puzzle games fill full viewport and scroll smoothly inside. */
+.immersive-shell[data-kind="puzzle"] .immersive-stage {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.immersive-shell[data-kind="puzzle"] .puzzle-wrap {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.immersive-shell[data-kind="puzzle"] .puzzle-wrap .hud {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  padding: 10px 14px;
+  background: rgb(8 10 26 / 0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid color-mix(in oklab, var(--game-color, #22e3ff) 25%, transparent);
+}
+
+.immersive-shell[data-kind="puzzle"] .color-room,
+.immersive-shell[data-kind="puzzle"] .shadow-room,
+.immersive-shell[data-kind="puzzle"] .detective-room {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-bottom: max(28px, env(safe-area-inset-bottom));
+}
+
+/* Soft dismissible portrait-mode rotate hint (arcade only on phones). */
+.rotate-hint {
+  display: none;
+  position: absolute;
+  top: calc(96px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #e6f6ff;
+  background: rgb(8 12 30 / 0.88);
+  border: 1px solid color-mix(in oklab, var(--game-color, #22e3ff) 45%, transparent);
+  backdrop-filter: blur(10px);
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+}
+
+.rotate-hint button {
+  background: none;
+  border: 0;
+  color: #a3b8d9;
+  padding: 2px;
+  display: grid;
+  place-items: center;
+}
+
+/* Enhanced pause overlay inside full-screen play. */
+.immersive-shell .pause-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgb(4 6 16 / 0.86);
+  backdrop-filter: blur(12px);
+  padding: 24px;
+  text-align: center;
+}
+
+.immersive-pause-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.immersive-pause-hint {
+  max-width: 420px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #9bb0d3;
+  margin-top: 4px;
+}
+
+/* Mobile & touch devices: true mobile-game floating corner controls on top of edge-to-edge canvas! */
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+  .platform .immersive-shell[data-kind="arcade"] .touch-controls {
+    display: flex;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 7;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+    background: transparent;
+    border: 0;
+    pointer-events: none;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .touch-controls.gravity-touch {
+    justify-content: space-between;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .touch-controls button {
+    pointer-events: auto;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    background: color-mix(in oklab, var(--game-color, #22e3ff) 18%, rgb(8 10 24 / 0.62));
+    border: 1.5px solid color-mix(in oklab, var(--game-color, #22e3ff) 55%, rgb(255 255 255 / 0.24));
+    color: #f4f8ff;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .touch-controls button:active {
+    background: color-mix(in oklab, var(--game-color, #22e3ff) 48%, rgb(16 20 40 / 0.8));
+    transform: scale(0.95);
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .dpad {
+    grid-template-columns: repeat(3, 44px);
+    gap: 5px;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .dpad.horizontal {
+    grid-template-columns: repeat(2, 54px);
+    gap: 8px;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .dpad button {
+    height: 44px;
+    border-radius: 12px;
+    font-size: 20px;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .ability-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    max-width: none;
+    gap: 8px;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .ability-controls button {
+    min-height: 44px;
+    min-width: 112px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .touch-controls.gravity-touch .button {
+    min-height: 50px;
+    padding: 12px 18px;
+    border-radius: 14px;
+    font-size: 12.5px;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .touch-note {
+    display: none;
+  }
+
+  .immersive-footer {
+    display: none;
+  }
+}
+
+/* Portrait phone tweaks: compact HUD + gentle landscape rotate hint on arcade games. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .immersive-shell[data-kind="arcade"] .rotate-hint {
+    display: inline-flex;
+  }
+
+  .immersive-shell[data-kind="arcade"] .hud {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .immersive-shell[data-kind="arcade"] .hud strong {
+    font-size: 14px;
+  }
+
+  .immersive-shell[data-kind="arcade"] .touch-controls {
+    bottom: max(18px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Landscape phone tweaks: ultra-slim top bar so the game canvas gets maximum vertical room. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .immersive-topbar {
+    min-height: 40px;
+    padding: 3px 10px;
+  }
+
+  .immersive-actions .icon-button,
+  .immersive-exit {
+    height: 32px;
+  }
+
+  .immersive-actions .icon-button {
+    width: 32px;
+  }
+
+  .immersive-shell[data-kind="arcade"] .hud {
+    padding: 4px 12px;
+  }
+
+  .immersive-shell[data-kind="arcade"] .hud small {
+    font-size: 8.5px;
+  }
+
+  .immersive-shell[data-kind="arcade"] .hud strong {
+    font-size: 14px;
+    margin-top: 0;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .arcade-wrap canvas {
+    width: min(100vw, calc((100dvh - 82px) * 1.875));
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .dpad {
+    grid-template-columns: repeat(3, 38px);
+    gap: 4px;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .dpad button {
+    height: 38px;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .ability-controls {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .ability-controls button {
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 11px;
+  }
+}
+
+/* Touch-first preference on desktop also surfaces controls cleanly in a docked bar. */
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+  .platform.touch-first .immersive-shell[data-kind="arcade"] .touch-controls {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    background: rgb(8 10 26 / 0.9);
+    border-top: 1px solid color-mix(in oklab, var(--game-color, #22e3ff) 25%, transparent);
+  }
+
+  .platform.touch-first .immersive-shell[data-kind="arcade"] .touch-controls button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .immersive-exit span {
+    display: none;
+  }
+
+  .immersive-exit {
+    padding: 0 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .immersive-shell {
+    animation: none;
+  }
+}
