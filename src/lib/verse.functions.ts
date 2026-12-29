@@ -6,6 +6,7 @@ import {actionSchema} from './verse/cloud';
 import {achievements,gamingAvatars,type GameId} from './verse/data';
 import {checkAdminRateLimit,isAdminAction,validateSelfActionGuard} from './verse/admin-tools';
 import {validateGameResult} from './verse/score-validation';
+import {validateCustomUid} from './verse/uid';
 
 type TrackedRun={userId:string;game:GameId;startedAt:number};
 const activeRuns=new Map<string,TrackedRun>();
@@ -82,11 +83,33 @@ const profileCustomizationSchema=z.object({
  name:z.string().trim().min(3).max(24),
  avatar:z.enum(gamingAvatars),
  featuredAchievements:z.array(z.string().min(1).max(24)).max(3).refine(ids=>new Set(ids).size===ids.length,'Choose each featured achievement once.').refine(ids=>ids.every(id=>achievements.some(a=>a.id===id)),'Unknown achievement.'),
+ uid:z.string().max(32).nullish(),
 });
 export const customizeVerseProfile=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((value:unknown)=>profileCustomizationSchema.parse(value)).handler(async({data})=>{
+ const uidCheck=validateCustomUid(data.uid);
+ if(!uidCheck.ok)throw new Error(uidCheck.reason);
  const request=getRequest(),url=process.env['SUPABASE_URL'],key=process.env['SUPABASE_PUBLISHABLE_KEY'],authorization=request?.headers.get('authorization');
  if(!url||!key||!authorization)throw new Error('Unable to save your player profile.');
- const response=await fetch(`${url.replace(/\/+$/,'')}/rest/v1/rpc/verse_profile_customize`,{method:'POST',headers:{apikey:key,Authorization:authorization,'Content-Type':'application/json'},body:JSON.stringify({player_name:data.name,player_avatar:data.avatar,featured_achievements:data.featuredAchievements})});
- if(!response.ok){console.error('Profile customization failed',response.status);throw new Error(response.status===409?'That player name is already taken.':'Unable to save your player profile.');}
+ const endpoint=`${url.replace(/\/+$/,'')}/rest/v1/rpc/verse_profile_customize`;
+ const headers={apikey:key,Authorization:authorization,'Content-Type':'application/json'};
+ const baseBody={player_name:data.name,player_avatar:data.avatar,featured_achievements:data.featuredAchievements};
+ let response=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({...baseBody,player_uid:uidCheck.uid})});
+ if(response.status===404&&uidCheck.uid===null){
+  response=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify(baseBody)});
+ }
+ if(!response.ok){
+  const bodyText=await response.text().catch(()=>'');
+  console.error('Profile customization failed',response.status,bodyText);
+  if(response.status===404&&uidCheck.uid!==null){
+   throw new Error('Custom UID is not enabled in the database yet. Run docs/supabase-uid-upgrade.sql in Supabase SQL Editor.');
+  }
+  if(response.status===409){
+   throw new Error(bodyText.includes('profiles_uid_idx')?'That UID is already taken.':'That player name is already taken.');
+  }
+  if(response.status===400&&bodyText.toLowerCase().includes('uid')){
+   throw new Error('Please check your UID rules and try again.');
+  }
+  throw new Error('Unable to save your player profile.');
+ }
  return await response.json();
 });

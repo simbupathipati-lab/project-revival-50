@@ -51,6 +51,7 @@ import {ConfirmDialog} from './confirm-dialog';
 import {ChallengeCards} from './home';
 import {PageSkeleton, PageTitle} from './sections';
 import {challengeConfig, useVerse} from './store';
+import {UidBadge} from './uid-badge';
 import './admin.css';
 
 const ADMIN_TABS = [
@@ -293,11 +294,12 @@ export function AdminPlayers() {
       return;
     }
     const csv = toCsv(
-      ['ID', 'Name', 'Role', 'Level', 'XP', 'Badges', 'Sessions', 'Wins'],
+      ['ID', 'UID', 'Name', 'Role', 'Level', 'XP', 'Badges', 'Sessions', 'Wins'],
       rows.map(p => {
         const s = sessionCountMap.get(p.id);
         return [
           p.id,
+          p.uid ? `@${p.uid}` : '',
           p.name,
           admins.includes(p.id) ? 'Administrator' : 'Player',
           levelInfo(p.xp).level,
@@ -353,7 +355,7 @@ export function AdminPlayers() {
               aria-label="Search players"
               value={q}
               onChange={e => setQ(e.target.value)}
-              placeholder="Search name or ID…"
+              placeholder="Search name, @uid, or ID…"
             />
           </label>
         </div>
@@ -372,6 +374,7 @@ export function AdminPlayers() {
           <thead>
             <tr>
               <th>Player</th>
+              <th>UID</th>
               <th>Role</th>
               <th>Level / XP</th>
               <th>Sessions</th>
@@ -397,6 +400,9 @@ export function AdminPlayers() {
                       <strong>{p.name}</strong>
                     </button>
                     {self && <span className="xp-tag">YOU</span>}
+                  </td>
+                  <td>
+                    <UidBadge uid={p.uid} subtle fallbackText="—"/>
                   </td>
                   <td>
                     <span className={`admin-pill ${isAdmin ? 'ok' : ''}`}>
@@ -486,8 +492,9 @@ export function AdminPlayers() {
           {inspected && (
             <>
               <DialogHeader>
-                <DialogTitle>
-                  {inspected.avatar} {inspected.name}
+                <DialogTitle className="profile-name-row">
+                  <span>{inspected.avatar} {inspected.name}</span>
+                  <UidBadge uid={inspected.uid} copyable fallbackText="No UID set"/>
                 </DialogTitle>
                 <DialogDescription>
                   {admins.includes(inspected.id) ? 'Administrator' : 'Player'} · ID {inspected.id}

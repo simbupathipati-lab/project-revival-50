@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS public.user_roles (
 
 CREATE TABLE IF NOT EXISTS public.profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  uid text,
   name text NOT NULL,
   avatar text NOT NULL DEFAULT '🎮',
   xp integer NOT NULL DEFAULT 0 CHECK (xp >= 0),
@@ -46,7 +47,32 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS featured_achievements text[] NOT NULL DEFAULT '{}';
 
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS uid text;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'profiles_uid_format_chk'
+      AND conrelid = 'public.profiles'::regclass
+  ) THEN
+    ALTER TABLE public.profiles
+      ADD CONSTRAINT profiles_uid_format_chk CHECK (
+        uid IS NULL OR (
+          length(uid) BETWEEN 3 AND 20
+          AND uid ~ '^[a-z][a-z._]*[a-z]$'
+          AND (length(uid) - length(replace(uid, '.', ''))) <= 1
+          AND (length(uid) - length(replace(uid, '_', ''))) <= 1
+          AND position('._' IN uid) = 0
+          AND position('_.' IN uid) = 0
+        )
+      );
+  END IF;
+END $$;
+
 CREATE UNIQUE INDEX IF NOT EXISTS profiles_name_idx ON public.profiles (lower(name));
+CREATE UNIQUE INDEX IF NOT EXISTS profiles_uid_idx ON public.profiles (uid) WHERE uid IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS public.player_settings (
   player_id uuid PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE,
@@ -323,6 +349,7 @@ BEGIN
       ELSE coalesce((
         SELECT jsonb_agg(jsonb_build_object(
           'id', p.id,
+          'uid', p.uid,
           'name', p.name,
           'avatar', p.avatar,
           'xp', p.xp,
@@ -577,10 +604,13 @@ BEGIN
 END
 $function$;
 
+DROP FUNCTION IF EXISTS public.verse_profile_customize(text, text, text[]);
+
 CREATE OR REPLACE FUNCTION public.verse_profile_customize(
   player_name text,
   player_avatar text,
-  featured_achievements text[]
+  featured_achievements text[],
+  player_uid text DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -592,7 +622,13 @@ DECLARE
   cleaned_name text := trim(coalesce(player_name, ''));
   cleaned_avatar text := coalesce(player_avatar, '🎮');
   cleaned_featured text[] := coalesce(featured_achievements, '{}'::text[]);
+  cleaned_uid text := nullif(regexp_replace(trim(coalesce(player_uid, '')), '^@+', ''), '');
   owned text[];
+  reserved text[] := ARRAY[
+    'admin', 'administrator', 'owner', 'moderator', 'mod', 'system',
+    'support', 'official', 'akhilverse', 'akhil.verse', 'akhil_verse',
+    'null', 'undefined', 'guest', 'root', 'staff'
+  ];
 BEGIN
   IF u IS NULL THEN
     RAISE EXCEPTION 'Sign in required' USING ERRCODE = '42501';
@@ -610,6 +646,22 @@ BEGIN
     RAISE EXCEPTION 'Choose up to 3 featured achievements' USING ERRCODE = '23514';
   END IF;
 
+  IF cleaned_uid IS NOT NULL THEN
+    IF length(cleaned_uid) < 3 OR length(cleaned_uid) > 20 THEN
+      RAISE EXCEPTION 'UID must be between 3 and 20 characters' USING ERRCODE = '23514';
+    END IF;
+    IF cleaned_uid !~ '^[a-z][a-z._]*[a-z]$'
+       OR (length(cleaned_uid) - length(replace(cleaned_uid, '.', ''))) > 1
+       OR (length(cleaned_uid) - length(replace(cleaned_uid, '_', ''))) > 1
+       OR position('._' IN cleaned_uid) > 0
+       OR position('_.' IN cleaned_uid) > 0 THEN
+      RAISE EXCEPTION 'Invalid UID format' USING ERRCODE = '23514';
+    END IF;
+    IF cleaned_uid = ANY(reserved) THEN
+      RAISE EXCEPTION 'That UID is reserved' USING ERRCODE = '23514';
+    END IF;
+  END IF;
+
   SELECT unlocked INTO owned FROM public.profiles WHERE id = u FOR UPDATE;
   IF EXISTS (SELECT 1 FROM unnest(cleaned_featured) f WHERE NOT f = ANY(coalesce(owned, '{}'::text[]))) THEN
     RAISE EXCEPTION 'Featured achievements must be unlocked first' USING ERRCODE = '23514';
@@ -618,7 +670,8 @@ BEGIN
   UPDATE public.profiles
   SET name = cleaned_name,
       avatar = cleaned_avatar,
-      featured_achievements = ARRAY(SELECT DISTINCT f FROM unnest(cleaned_featured) f)
+      featured_achievements = ARRAY(SELECT DISTINCT f FROM unnest(cleaned_featured) f),
+      uid = cleaned_uid
   WHERE id = u;
 
   RETURN public.verse_snapshot();
@@ -647,6 +700,7 @@ week_bounds AS (
 agg AS (
   SELECT
     p.id,
+    p.uid,
     p.name,
     p.avatar,
     p.xp,
@@ -658,7 +712,7 @@ agg AS (
   CROSS JOIN cfg
   CROSS JOIN week_bounds wb
   LEFT JOIN public.game_results r ON r.player_id = p.id
-  GROUP BY p.id, p.name, p.avatar, p.xp, p.unlocked
+  GROUP BY p.id, p.uid, p.name, p.avatar, p.xp, p.unlocked
 ),
 ranked AS (
   SELECT
@@ -677,6 +731,7 @@ SELECT jsonb_build_object(
   'rows', coalesce((
     SELECT jsonb_agg(jsonb_build_object(
       'id', r.id,
+      'uid', r.uid,
       'name', r.name,
       'avatar', r.avatar,
       'xp', r.xp,
@@ -691,6 +746,7 @@ SELECT jsonb_build_object(
   'currentPlayer', (
     SELECT jsonb_build_object(
       'id', r.id,
+      'uid', r.uid,
       'name', r.name,
       'avatar', r.avatar,
       'xp', r.xp,
@@ -724,6 +780,7 @@ week_bounds AS (
 agg AS (
   SELECT
     p.id,
+    p.uid,
     p.name,
     p.avatar,
     p.xp,
@@ -737,7 +794,7 @@ agg AS (
   CROSS JOIN cfg
   CROSS JOIN week_bounds wb
   LEFT JOIN public.game_results r ON r.player_id = p.id
-  GROUP BY p.id, p.name, p.avatar, p.xp, p.unlocked, p.featured_achievements
+  GROUP BY p.id, p.uid, p.name, p.avatar, p.xp, p.unlocked, p.featured_achievements
 ),
 ranked AS (
   SELECT
@@ -748,6 +805,7 @@ ranked AS (
 )
 SELECT jsonb_build_object(
   'id', r.id,
+  'uid', r.uid,
   'name', r.name,
   'avatar', r.avatar,
   'xp', r.xp,
@@ -780,8 +838,8 @@ GRANT EXECUTE ON FUNCTION public.verse_snapshot() TO anon, authenticated;
 REVOKE ALL ON FUNCTION public.verse_action(text, jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.verse_action(text, jsonb) TO authenticated;
 
-REVOKE ALL ON FUNCTION public.verse_profile_customize(text, text, text[]) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.verse_profile_customize(text, text, text[]) TO authenticated;
+REVOKE ALL ON FUNCTION public.verse_profile_customize(text, text, text[], text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.verse_profile_customize(text, text, text[], text) TO authenticated;
 
 REVOKE ALL ON FUNCTION public.verse_public_leaderboard(text, uuid, integer) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.verse_public_leaderboard(text, uuid, integer) TO anon, authenticated;

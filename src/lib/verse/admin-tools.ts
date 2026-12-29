@@ -1,5 +1,6 @@
 import {games, type GameId} from './data';
 import type {CloudAction, Player, Result, State} from './cloud';
+import {matchesPlayerQuery} from './uid';
 
 export const ADMIN_ACTIONS = [
   'admin_config',
@@ -208,7 +209,7 @@ export function filterAndSortPlayers(
   }
   return players
     .filter(p => {
-      if (q && !p.name.toLowerCase().includes(q) && !p.id.toLowerCase().includes(q)) return false;
+      if (q && !matchesPlayerQuery(q, p)) return false;
       const isAdmin = adminSet.has(p.id);
       if (options.role === 'admin' && !isAdmin) return false;
       if (options.role === 'player' && isAdmin) return false;

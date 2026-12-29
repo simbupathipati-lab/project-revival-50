@@ -4,6 +4,7 @@ import {ArrowLeft,ArrowRight,Medal,Trophy,UserRound} from 'lucide-react';
 import {achievements,achievementRarity,levelInfo} from '@/lib/verse/data';
 import {publicPlayerProfile} from '@/lib/verse/public.functions';
 import {PageSkeleton,PageTitle} from './sections';
+import {UidBadge} from './uid-badge';
 
 export function PublicProfilePage({playerId}:{playerId:string}){
  const query=useQuery({queryKey:['public-player-profile',playerId],queryFn:()=>publicPlayerProfile({data:{playerId}}),staleTime:60_000});
@@ -14,7 +15,7 @@ export function PublicProfilePage({playerId}:{playerId:string}){
   <Link to="/leaderboard" className="text-link back-link"><ArrowLeft size={15}/>Back to rankings</Link>
   <PageTitle kicker="PLAYER DOSSIER" title={`${profile.name}'s universe.`} description="A public view of this player's journey, achievements, and competitive standing."/>
   <section className="public-profile-hero panel">
-   <span className="public-profile-avatar">{profile.avatar}</span><div className="public-profile-identity"><span className="section-kicker">LEVEL {level.level} · {level.title.toUpperCase()}</span><h2>{profile.name}</h2><p>{profile.xp.toLocaleString()} lifetime XP · {profile.weeklyXp.toLocaleString()} XP this week</p><div className="progress" role="progressbar" aria-label="XP progress" aria-valuemin={0} aria-valuemax={level.need} aria-valuenow={level.into}><i style={{width:`${level.into/level.need*100}%`}}/></div><small>{level.into} / {level.need} XP to level {level.level+1}</small></div>
+   <span className="public-profile-avatar">{profile.avatar}</span><div className="public-profile-identity"><span className="section-kicker">LEVEL {level.level} · {level.title.toUpperCase()}</span><div className="profile-name-row"><h2>{profile.name}</h2><UidBadge uid={profile.uid} copyable/></div><p>{profile.xp.toLocaleString()} lifetime XP · {profile.weeklyXp.toLocaleString()} XP this week</p><div className="progress" role="progressbar" aria-label="XP progress" aria-valuemin={0} aria-valuemax={level.need} aria-valuenow={level.into}><i style={{width:`${level.into/level.need*100}%`}}/></div><small>{level.into} / {level.need} XP to level {level.level+1}</small></div>
    <div className="public-rank-badges"><span>GLOBAL RANK<strong>{profile.globalRank?`#${profile.globalRank}`:'—'}</strong></span><span>WEEKLY RANK<strong>{profile.weeklyRank?`#${profile.weeklyRank}`:'—'}</strong></span></div>
   </section>
   <div className="dash-tiles public-profile-stats">

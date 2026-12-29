@@ -8,6 +8,7 @@ const leaderboardInput=z.object({
 });
 const leaderboardPlayer=z.object({
  id:z.uuid(),
+ uid:z.string().nullish(),
  name:z.string(),
  avatar:z.string(),
  xp:z.number().int().nonnegative(),
@@ -24,6 +25,7 @@ const leaderboardResponse=z.object({
 });
 const publicProfileResponse=z.object({
  id:z.uuid(),
+ uid:z.string().nullish(),
  name:z.string(),
  avatar:z.string(),
  xp:z.number().int().nonnegative(),
