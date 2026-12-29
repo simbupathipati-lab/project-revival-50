@@ -1,4 +1,4 @@
-/* Immersive full-screen game shell for both mobile (native game feel) and desktop (full-viewport stage). */
+/* Immersive full-screen game shell adapted fluidly to every device screen size (small phones, tablets, laptops, ultrawides). */
 html.is-playing,
 html.is-playing body {
   overflow: hidden;
@@ -26,7 +26,8 @@ html.is-playing .platform .verse-main {
   z-index: 45;
   display: flex;
   flex-direction: column;
-  width: 100vw;
+  width: 100%;
+  height: 100svh;
   height: 100dvh;
   background: #04050d;
   overflow: hidden;
@@ -124,7 +125,7 @@ html.is-playing .platform .verse-main {
   }
 }
 
-/* Compact translucent top bar inside full-screen play. */
+/* Compact translucent top bar scaled fluidly across phone -> widescreen. */
 .immersive-topbar {
   position: relative;
   z-index: 10;
@@ -132,10 +133,10 @@ html.is-playing .platform .verse-main {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  min-height: 48px;
-  padding: 6px 12px;
-  background: rgb(6 8 22 / 0.84);
+  gap: clamp(6px, 1.5vw, 12px);
+  min-height: clamp(44px, 6dvh, 54px);
+  padding: clamp(4px, 0.8dvh, 7px) clamp(10px, 2vw, 18px);
+  background: rgb(6 8 22 / 0.86);
   border-bottom: 1px solid color-mix(in oklab, var(--game-color, #22e3ff) 28%, rgb(255 255 255 / 0.08));
   backdrop-filter: blur(14px);
   overflow: hidden;
@@ -158,10 +159,10 @@ html.is-playing .platform .verse-main {
 .immersive-title {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: clamp(6px, 1.2vw, 10px);
   min-width: 0;
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: clamp(11px, 1.4vw, 14px);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -186,7 +187,7 @@ html.is-playing .platform .verse-main {
 .immersive-title em {
   flex: 0 0 auto;
   font-style: normal;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.14em;
   color: #ffd76a;
@@ -199,13 +200,13 @@ html.is-playing .platform .verse-main {
 .immersive-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: clamp(4px, 0.8vw, 8px);
   flex-shrink: 0;
 }
 
 .immersive-actions .icon-button {
-  width: 36px;
-  height: 36px;
+  width: clamp(32px, 4.4dvh, 38px);
+  height: clamp(32px, 4.4dvh, 38px);
   border-radius: 10px;
   background: rgb(255 255 255 / 0.05);
   border: 1px solid rgb(255 255 255 / 0.14);
@@ -229,8 +230,8 @@ html.is-playing .platform .verse-main {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 36px;
-  padding: 0 11px;
+  height: clamp(32px, 4.4dvh, 38px);
+  padding: 0 clamp(8px, 1.4vw, 12px);
   border-radius: 10px;
   border: 1px solid rgb(255 120 135 / 0.35);
   background: rgb(255 90 110 / 0.12);
@@ -270,7 +271,11 @@ html.is-playing .platform .verse-main {
   background: transparent;
 }
 
-/* Arcade games fill edge-to-edge on both desktop and mobile. */
+.immersive-shell > .immersive-stage:has(.pause-overlay) {
+  z-index: 30;
+}
+
+/* Arcade games fill edge-to-edge on every screen via container-query aspect-ratio math. */
 .immersive-shell[data-kind="arcade"] .immersive-stage {
   justify-content: center;
   align-items: center;
@@ -279,7 +284,7 @@ html.is-playing .platform .verse-main {
 .immersive-shell[data-kind="arcade"] .arcade-wrap {
   position: relative;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   width: 100%;
   height: 100%;
   min-height: 0;
@@ -288,35 +293,61 @@ html.is-playing .platform .verse-main {
 }
 
 .immersive-shell[data-kind="arcade"] .hud {
-  padding: 7px 14px;
-  gap: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  flex-wrap: nowrap;
+  padding: clamp(5px, 1dvh, 9px) clamp(8px, 2vw, 18px);
+  gap: clamp(6px, 2vw, 18px);
   background: linear-gradient(180deg, rgb(10 13 30 / 0.92), rgb(6 8 22 / 0.78));
   border-bottom: 1px solid color-mix(in oklab, var(--game-color, #22e3ff) 25%, transparent);
   backdrop-filter: blur(10px);
 }
 
+.immersive-shell[data-kind="arcade"] .hud > div {
+  min-width: 0;
+  text-align: center;
+}
+
 .immersive-shell[data-kind="arcade"] .hud small {
-  font-size: 9.5px;
-  letter-spacing: 0.16em;
+  display: block;
+  font-size: clamp(8px, 1.4vw, 10px);
+  letter-spacing: clamp(0.08em, 0.2vw, 0.16em);
+  white-space: nowrap;
 }
 
 .immersive-shell[data-kind="arcade"] .hud strong {
-  font-size: 17px;
-  margin-top: 2px;
+  display: block;
+  font-size: clamp(12.5px, 2.2vw, 19px);
+  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   text-shadow: 0 0 16px color-mix(in oklab, var(--game-color, #22e3ff) 45%, transparent);
 }
 
+/* Size container guarantees the exact largest 900x480 (15:8) canvas inside whatever space remains — phone, tablet, laptop, ultrawide, or touch-docked desktop. */
+.immersive-shell[data-kind="arcade"] .arcade-viewport {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(0px, 0.9vmin, 12px);
+  overflow: hidden;
+}
+
 .platform .immersive-shell[data-kind="arcade"] .arcade-wrap canvas {
-  width: min(100vw, calc((100dvh - 134px) * 1.875));
-  height: auto;
+  width: min(100cqw, calc(100cqh * 1.875));
+  height: min(100cqh, calc(100cqw / 1.875));
   max-width: 100%;
   max-height: 100%;
   min-width: 0;
   min-height: 0;
   aspect-ratio: 900 / 480;
-  place-self: center;
   display: block;
-  border-radius: 6px;
+  border-radius: clamp(0px, 0.8vmin, 8px);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -330,8 +361,8 @@ html.is-playing .platform .verse-main {
   align-items: center;
   justify-content: center;
   gap: 16px;
-  padding: 6px 14px calc(6px + env(safe-area-inset-bottom));
-  font-size: 11px;
+  padding: clamp(4px, 0.7dvh, 7px) 14px calc(clamp(4px, 0.7dvh, 7px) + env(safe-area-inset-bottom));
+  font-size: clamp(10px, 1vw, 11.5px);
   color: #93a2c4;
   background: rgb(6 8 22 / 0.85);
   border-top: 1px solid rgb(255 255 255 / 0.08);
@@ -350,7 +381,7 @@ html.is-playing .platform .verse-main {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
 }
 
 .immersive-shell[data-kind="puzzle"] .puzzle-wrap {
@@ -363,10 +394,25 @@ html.is-playing .platform .verse-main {
   position: sticky;
   top: 0;
   z-index: 6;
-  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  flex-wrap: nowrap;
+  gap: clamp(6px, 2vw, 18px);
+  padding: clamp(6px, 1.1dvh, 11px) clamp(8px, 2vw, 18px);
   background: rgb(8 10 26 / 0.92);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid color-mix(in oklab, var(--game-color, #22e3ff) 25%, transparent);
+}
+
+.immersive-shell[data-kind="puzzle"] .puzzle-wrap .hud small {
+  font-size: clamp(8px, 1.4vw, 10px);
+  letter-spacing: clamp(0.08em, 0.2vw, 0.16em);
+}
+
+.immersive-shell[data-kind="puzzle"] .puzzle-wrap .hud strong {
+  font-size: clamp(12.5px, 2.2vw, 18px);
+  font-variant-numeric: tabular-nums;
 }
 
 .immersive-shell[data-kind="puzzle"] .color-room,
@@ -374,28 +420,81 @@ html.is-playing .platform .verse-main {
 .immersive-shell[data-kind="puzzle"] .detective-room {
   flex: 1 1 auto;
   width: 100%;
-  max-width: 1180px;
+  max-width: min(1320px, 100%);
   margin: 0 auto;
-  padding-bottom: max(28px, env(safe-area-inset-bottom));
+  padding: clamp(14px, 2.6vmin, 28px) clamp(12px, 3vw, 32px) max(24px, env(safe-area-inset-bottom));
 }
 
-/* Fit the entire Shadow Detective room cleanly on desktop full-screen monitors with zero scrolling. */
+/* Color Chaos: proportional 60:196 tube sizing scales smoothly from 360px phones to 4K monitors. */
+.immersive-shell[data-kind="puzzle"] .color-room {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.immersive-shell[data-kind="puzzle"] .color-room > p {
+  max-width: 680px;
+}
+
+.immersive-shell[data-kind="puzzle"] .color-room .tubes {
+  --tube-w: clamp(38px, min(10.5vw, 8.2dvh), 72px);
+  width: 100%;
+  justify-content: center;
+  gap: clamp(18px, 3.2dvh, 34px) clamp(8px, 2.2vw, 30px);
+  padding-top: clamp(36px, 6.2dvh, 72px);
+}
+
+.immersive-shell[data-kind="puzzle"] .color-room .tube-glass {
+  width: var(--tube-w);
+  height: auto;
+  aspect-ratio: 60 / 196;
+}
+
+/* Shadow Detective: fits cleanly on 1280x720 with zero scroll, scales up generously on 1080p/ultrawides. */
+.immersive-shell[data-kind="puzzle"] .shadow-room {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.immersive-shell[data-kind="puzzle"] .shadow-room h2 {
+  font-size: clamp(21px, 2.7vw, 34px);
+}
+
+.immersive-shell[data-kind="puzzle"] .shadow-room .shadow-scene {
+  width: 100%;
+  margin-top: clamp(10px, 1.8dvh, 18px);
+  max-width: min(1060px, calc((100dvh - clamp(260px, 38dvh, 390px)) * 16 / 9));
+}
+
 @media (min-width: 901px) {
   .immersive-shell[data-kind="puzzle"] .shadow-room {
-    padding: 14px 24px 12px;
+    padding: clamp(12px, 1.9dvh, 22px) clamp(20px, 3vw, 36px) clamp(10px, 1.6dvh, 18px);
   }
+}
 
-  .immersive-shell[data-kind="puzzle"] .shadow-room h2 {
-    font-size: clamp(24px, 2.6vw, 32px);
+@media (max-height: 520px) and (orientation: landscape) {
+  .immersive-shell[data-kind="puzzle"] .shadow-room {
+    padding: 10px 16px 14px;
+    justify-content: flex-start;
   }
 
   .immersive-shell[data-kind="puzzle"] .shadow-room .shadow-scene {
-    margin-top: 10px;
-    max-width: min(780px, calc((100dvh - 380px) * 16 / 9));
+    max-width: min(560px, calc((100dvh - 150px) * 16 / 9));
+    margin-top: 8px;
   }
 
   .immersive-shell[data-kind="puzzle"] .color-room {
-    padding: 24px 24px 28px;
+    padding: 10px 14px 14px;
+    justify-content: flex-start;
+  }
+
+  .immersive-shell[data-kind="puzzle"] .color-room .tubes {
+    --tube-w: clamp(32px, 10.5dvh, 48px);
+    padding-top: 26px;
+    gap: 14px 14px;
   }
 }
 
@@ -421,15 +520,16 @@ html.is-playing .platform .verse-main {
 .rotate-hint {
   display: none;
   position: absolute;
-  top: calc(96px + env(safe-area-inset-top));
+  top: calc(92px + env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 8;
+  max-width: calc(100% - 20px);
   align-items: center;
   gap: 8px;
   padding: 6px 10px 6px 12px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: clamp(10px, 2.8vw, 11.5px);
   font-weight: 500;
   color: #e6f6ff;
   background: rgb(8 12 30 / 0.88);
@@ -440,7 +540,13 @@ html.is-playing .platform .verse-main {
   animation: fs-nudge-float 3s ease-in-out infinite;
 }
 
+.rotate-hint span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .rotate-hint button {
+  flex: 0 0 auto;
   background: none;
   border: 0;
   color: #a3b8d9;
@@ -449,16 +555,18 @@ html.is-playing .platform .verse-main {
   place-items: center;
 }
 
-/* Enhanced gaming-vibe frosted pause overlay inside full-screen play. */
+/* Enhanced gaming-vibe frosted pause overlay adapted for short landscape phones too. */
 .immersive-shell .pause-overlay {
   position: fixed;
   inset: 0;
   z-index: 20;
+  display: grid;
+  place-items: center;
   background:
     radial-gradient(50% 45% at 50% 50%, color-mix(in oklab, var(--game-color, #22e3ff) 14%, transparent), transparent 72%),
-    rgb(3 5 14 / 0.82);
+    rgb(3 5 14 / 0.84);
   backdrop-filter: blur(14px);
-  padding: 24px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   text-align: center;
 }
 
@@ -467,17 +575,18 @@ html.is-playing .platform .verse-main {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  width: min(500px, 100%);
-  padding: 32px 26px 28px;
-  border-radius: 22px;
+  gap: clamp(8px, 1.8dvh, 14px);
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding: clamp(18px, 3.6dvh, 34px) clamp(18px, 4vw, 30px) clamp(16px, 3dvh, 28px);
+  border-radius: clamp(16px, 2.8vmin, 22px);
   background: linear-gradient(165deg, rgb(18 22 48 / 0.94), rgb(8 10 24 / 0.96));
   border: 1px solid color-mix(in oklab, var(--game-color, #22e3ff) 42%, rgb(255 255 255 / 0.1));
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.12),
     0 32px 80px -24px #000,
     0 0 48px -20px var(--game-color, #22e3ff);
-  overflow: hidden;
   animation: fs-pause-pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -490,11 +599,12 @@ html.is-playing .platform .verse-main {
 }
 
 .immersive-pause-badge {
-  width: 62px;
-  height: 62px;
+  flex: 0 0 auto;
+  width: clamp(44px, 7.5dvh, 62px);
+  height: clamp(44px, 7.5dvh, 62px);
   display: grid;
   place-items: center;
-  border-radius: 18px;
+  border-radius: 16px;
   color: var(--game-color, #22e3ff);
   background: color-mix(in oklab, var(--game-color, #22e3ff) 14%, rgb(10 14 30));
   border: 1px solid color-mix(in oklab, var(--game-color, #22e3ff) 55%, transparent);
@@ -503,14 +613,14 @@ html.is-playing .platform .verse-main {
 
 .immersive-pause-card h2 {
   font-family: var(--font-display);
-  font-size: clamp(28px, 4vw, 38px);
+  font-size: clamp(22px, 4vw, 38px);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #fff;
 }
 
 .immersive-pause-card > p {
-  font-size: 13.5px;
+  font-size: clamp(12px, 1.5vw, 13.5px);
   color: #b4c0dc;
 }
 
@@ -518,31 +628,31 @@ html.is-playing .platform .verse-main {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
-  margin-top: 6px;
+  gap: 8px;
+  margin-top: 4px;
 }
 
 .immersive-pause-hint {
   max-width: 420px;
-  font-size: 11.5px;
-  line-height: 1.6;
+  font-size: 11px;
+  line-height: 1.55;
   color: #8fa2c8;
   margin-top: 0;
 }
 
-/* Mobile & touch devices: true mobile-game floating corner controls on top of edge-to-edge canvas! */
+/* Mobile & touch devices: floating corner controls sized by viewport & safe area (no double inset padding). */
 @media (max-width: 900px), (hover: none) and (pointer: coarse) {
   .platform .immersive-shell[data-kind="arcade"] .touch-controls {
     display: flex;
     position: absolute;
     left: 0;
     right: 0;
-    bottom: max(12px, env(safe-area-inset-bottom));
+    bottom: max(10px, env(safe-area-inset-bottom));
     z-index: 7;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 12px;
-    padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+    gap: 10px;
+    padding: 0 12px;
     background: transparent;
     border: 0;
     pointer-events: none;
@@ -571,19 +681,19 @@ html.is-playing .platform .verse-main {
   }
 
   .platform .immersive-shell[data-kind="arcade"] .dpad {
-    grid-template-columns: repeat(3, 44px);
+    grid-template-columns: repeat(3, clamp(40px, 11vw, 52px));
     gap: 5px;
   }
 
   .platform .immersive-shell[data-kind="arcade"] .dpad.horizontal {
-    grid-template-columns: repeat(2, 54px);
+    grid-template-columns: repeat(2, clamp(48px, 14vw, 62px));
     gap: 8px;
   }
 
   .platform .immersive-shell[data-kind="arcade"] .dpad button {
-    height: 44px;
+    height: clamp(40px, 11vw, 52px);
     border-radius: 12px;
-    font-size: 20px;
+    font-size: clamp(18px, 4vw, 22px);
   }
 
   .platform .immersive-shell[data-kind="arcade"] .ability-controls {
@@ -591,12 +701,12 @@ html.is-playing .platform .verse-main {
     flex-direction: column;
     align-items: flex-end;
     max-width: none;
-    gap: 8px;
+    gap: 7px;
   }
 
   .platform .immersive-shell[data-kind="arcade"] .ability-controls button {
     min-height: 44px;
-    min-width: 112px;
+    min-width: clamp(98px, 28vw, 128px);
     padding: 10px 14px;
     border-radius: 12px;
     font-size: 12px;
@@ -605,9 +715,10 @@ html.is-playing .platform .verse-main {
 
   .platform .immersive-shell[data-kind="arcade"] .touch-controls.gravity-touch .button {
     min-height: 50px;
-    padding: 12px 18px;
+    padding: 12px clamp(14px, 4vw, 22px);
     border-radius: 14px;
-    font-size: 12.5px;
+    font-size: clamp(11.5px, 3.2vw, 13px);
+    white-space: nowrap;
   }
 
   .platform .immersive-shell[data-kind="arcade"] .touch-note {
@@ -619,57 +730,51 @@ html.is-playing .platform .verse-main {
   }
 }
 
-/* Portrait phone tweaks: compact HUD + gentle landscape rotate hint on arcade games. */
+/* Tablets (touch screens >= 700px wide): slightly roomier thumb targets. */
+@media (min-width: 700px) and (hover: none) and (pointer: coarse) {
+  .platform .immersive-shell[data-kind="arcade"] .dpad {
+    grid-template-columns: repeat(3, 54px);
+    gap: 6px;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .dpad button {
+    height: 54px;
+    border-radius: 14px;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .ability-controls button {
+    min-height: 50px;
+    min-width: 132px;
+    font-size: 13px;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .touch-controls {
+    bottom: max(18px, env(safe-area-inset-bottom));
+    padding: 0 22px;
+  }
+}
+
+/* Portrait phone tweaks: push canvas slightly upward in visual balance and show gentle rotate hint. */
 @media (max-width: 700px) and (orientation: portrait) {
   .immersive-shell[data-kind="arcade"] .rotate-hint {
     display: inline-flex;
   }
 
-  .immersive-shell[data-kind="arcade"] .hud {
-    padding: 6px 8px;
-    gap: 6px;
-  }
-
-  .immersive-shell[data-kind="arcade"] .hud strong {
-    font-size: 14px;
+  .immersive-shell[data-kind="arcade"] .arcade-viewport {
+    align-items: center;
+    padding: 40px 0 clamp(148px, 24dvh, 210px);
   }
 
   .immersive-shell[data-kind="arcade"] .touch-controls {
-    bottom: max(18px, env(safe-area-inset-bottom));
+    bottom: max(16px, env(safe-area-inset-bottom));
   }
 }
 
-/* Landscape phone tweaks: ultra-slim top bar so the game canvas gets maximum vertical room. */
-@media (max-height: 520px) and (orientation: landscape) {
-  .immersive-topbar {
-    min-height: 40px;
-    padding: 3px 10px;
-  }
-
-  .immersive-actions .icon-button,
-  .immersive-exit {
-    height: 32px;
-  }
-
-  .immersive-actions .icon-button {
-    width: 32px;
-  }
-
-  .immersive-shell[data-kind="arcade"] .hud {
-    padding: 4px 12px;
-  }
-
-  .immersive-shell[data-kind="arcade"] .hud small {
-    font-size: 8.5px;
-  }
-
-  .immersive-shell[data-kind="arcade"] .hud strong {
-    font-size: 14px;
-    margin-top: 0;
-  }
-
-  .platform .immersive-shell[data-kind="arcade"] .arcade-wrap canvas {
-    width: min(100vw, calc((100dvh - 82px) * 1.875));
+/* Ultra-narrow portrait phones (e.g. 320px–380px): prevent crowding between D-pad & ability buttons. */
+@media (max-width: 380px) {
+  .platform .immersive-shell[data-kind="arcade"] .touch-controls {
+    padding: 0 8px;
+    gap: 6px;
   }
 
   .platform .immersive-shell[data-kind="arcade"] .dpad {
@@ -679,18 +784,131 @@ html.is-playing .platform .verse-main {
 
   .platform .immersive-shell[data-kind="arcade"] .dpad button {
     height: 38px;
+    font-size: 17px;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .ability-controls button {
+    min-width: 92px;
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .touch-controls.gravity-touch .button {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 11.5px;
+  }
+}
+
+/* Landscape phone tweaks: ultra-slim chrome so the game arena gets maximum vertical room. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .immersive-topbar {
+    min-height: 38px;
+    padding: 3px 10px;
+  }
+
+  .immersive-actions .icon-button,
+  .immersive-exit {
+    height: 30px;
+  }
+
+  .immersive-actions .icon-button {
+    width: 30px;
+  }
+
+  .immersive-shell[data-kind="arcade"] .hud {
+    padding: 3px 12px;
+  }
+
+  .immersive-shell[data-kind="arcade"] .hud strong {
+    font-size: 13px;
+    margin-top: 0;
+  }
+
+  .immersive-shell[data-kind="arcade"] .arcade-viewport {
+    padding: 2px 0;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .touch-controls {
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .dpad {
+    grid-template-columns: repeat(3, clamp(34px, 9.5dvh, 42px));
+    gap: 4px;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .dpad.horizontal {
+    grid-template-columns: repeat(2, clamp(42px, 12dvh, 52px));
+    gap: 6px;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .dpad button {
+    height: clamp(34px, 9.5dvh, 42px);
+    font-size: 16px;
   }
 
   .platform .immersive-shell[data-kind="arcade"] .ability-controls {
     flex-direction: row;
     align-items: center;
+    gap: 6px;
   }
 
   .platform .immersive-shell[data-kind="arcade"] .ability-controls button {
     min-width: 0;
-    min-height: 40px;
-    padding: 8px 12px;
+    min-height: 38px;
+    padding: 7px 11px;
     font-size: 11px;
+  }
+
+  .platform .immersive-shell[data-kind="arcade"] .touch-controls.gravity-touch .button {
+    min-height: 40px;
+    padding: 8px 14px;
+    font-size: 11.5px;
+  }
+
+  .immersive-pause-card {
+    width: min(660px, 100%);
+    gap: 10px;
+    padding: 18px 22px 16px;
+  }
+
+  .immersive-pause-actions {
+    flex-wrap: wrap;
+  }
+
+  .immersive-pause-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+
+  .immersive-pause-card h2 {
+    font-size: 22px;
+  }
+}
+
+/* Large desktop & ultrawide monitors: comfortable headroom and crisp visual presence. */
+@media (min-width: 1600px) and (min-height: 850px) {
+  .immersive-topbar {
+    min-height: 54px;
+    padding: 8px 24px;
+  }
+
+  .immersive-title {
+    font-size: 15px;
+  }
+
+  .immersive-shell[data-kind="arcade"] .hud strong,
+  .immersive-shell[data-kind="puzzle"] .puzzle-wrap .hud strong {
+    font-size: 21px;
+  }
+
+  .immersive-shell[data-kind="puzzle"] .color-room,
+  .immersive-shell[data-kind="puzzle"] .shadow-room,
+  .immersive-shell[data-kind="puzzle"] .detective-room {
+    max-width: 1400px;
   }
 }
 
@@ -700,7 +918,7 @@ html.is-playing .platform .verse-main {
     display: flex;
     justify-content: center;
     gap: 16px;
-    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    padding: 10px 16px max(10px, env(safe-area-inset-bottom));
     background: rgb(8 10 26 / 0.9);
     border-top: 1px solid color-mix(in oklab, var(--game-color, #22e3ff) 25%, transparent);
   }
