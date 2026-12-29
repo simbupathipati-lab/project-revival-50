@@ -34,6 +34,8 @@ export function caseProblems(c: Case): string[] {
   if (ids.size !== c.evidence.length) problems.push("duplicate evidence ids");
   if (!c.suspects[c.culprit]) problems.push("culprit is not a suspect");
   if (!c.explanations[c.reason]) problems.push("missing correct explanation");
+  if (c.explanations.length < 4) problems.push("needs at least four explanations");
+  if (new Set(c.explanations).size !== c.explanations.length) problems.push("duplicate explanations");
   if (c.suspects.length < 3) problems.push("needs at least three suspects");
   if (c.evidence.filter((e) => !e.hidden).length < 3) problems.push("needs three visible clues");
   const pointed = implicated(c);
@@ -76,50 +78,92 @@ function legacy(title: string, intro: string, places: [string, SceneKey][], item
   return { title, intro, locations: places.map(([name, scene]) => ({ name, scene })), suspects: people.map(([name, role, portrait, statement], i) => ({ name, role, portrait, statement, ...(i === culprit ? { followUp } : {}) })), evidence, culprit, explanations, reason, generated: false };
 }
 
-/** The seven original case files, now with photographs, footage and interviews attached. */
+/** The seven original case files, updated with Indian suspect names, photographs, footage, interviews and decoy explanations. */
 export const classicCases: Case[] = [
   legacy("The Missing Diamond", "At 9:10 PM the museum’s Orion Diamond vanished from a locked exhibition room. Only three staff members remained in the building.",
     [["Exhibition room", "museum"], ["Staff corridor", "corridor"]],
-    [[["Display case", "photo", "A fresh print on the inside latch matches the museum assistant, Mira."], ["Camera console", "document", "The camera was disabled at 9:02 using Mira’s personal access card.", { contradicts: true, time: 1262 }], ["Floor vent", "photo", "A blue thread is caught in the vent. Mira wore a blue jacket.", { hidden: true }]],
-     [["Patrol log", "document", "The guard’s patrol gap was 8:40–8:50, twenty minutes before the theft. From 9:00 he is on the entrance camera.", { clears: 0, time: 1250 }], ["Cleaner’s cart", "interview", "The cleaner heard a latch click at 9:05, then saw Mira leaving the exhibition.", { witness: 2, time: 1265 }], ["Storage locker", "photo", "Mira’s locker contains an empty diamond shipping pouch."]]],
-    [["Jon", "Security guard", "guard", "“I took an early break, then watched the front entrance from 9:00.”"], ["Mira", "Museum assistant", "assistant", "“I never entered the exhibition after closing. My card stayed with me.”"], ["Leah", "Cleaner", "cleaner", "“I was in the corridor. I heard the display latch and saw a blue jacket.”"]],
-    1, ["The guard left his patrol before the theft.", "Mira disabled the camera with her card and used the display latch.", "The cleaner’s cart could carry a diamond."], 1, "“…If my card was used, then yes — it never left my pocket. I only wanted to hold it once.”"),
-  legacy("The Disappearing Scientist", "Dr. Vale disappeared from a research lab. A forged evacuation message lured her into a locked test chamber.",
+    [[["Display case", "photo", "A fresh print on the inside latch matches the museum assistant, Ananya."], ["Camera console", "document", "The camera was disabled at 9:02 using Ananya’s personal access card.", { contradicts: true, time: 1262 }], ["Floor vent", "photo", "A blue thread is caught in the vent. Ananya wore a blue jacket.", { hidden: true }]],
+     [["Patrol log", "document", "The guard’s patrol gap was 8:40–8:50, twenty minutes before the theft. From 9:00 he is on the entrance camera.", { clears: 0, time: 1250 }], ["Cleaner’s cart", "interview", "The cleaner heard a latch click at 9:05, then saw Ananya leaving the exhibition.", { witness: 2, time: 1265 }], ["Storage locker", "photo", "Ananya’s locker contains an empty diamond shipping pouch."]]],
+    [["Rohan", "Security guard", "guard", "“I took an early break, then watched the front entrance from 9:00.”"], ["Ananya", "Museum assistant", "assistant", "“I never entered the exhibition after closing. My card stayed with me.”"], ["Priya", "Cleaner", "cleaner", "“I was in the corridor. I heard the display latch and saw a blue jacket.”"]],
+    1, [
+      "Rohan left his patrol at 8:40 to take the diamond before the entrance camera started at 9:00.",
+      "Priya smuggled the diamond out in her cleaner’s cart after hearing the latch click at 9:05.",
+      "Ananya disabled the camera with her personal access card at 9:02 and used the display latch.",
+      "Ananya accidentally bumped the display case earlier and reported the diamond missing later.",
+      "A forced break-in bypassed the display latch, and Ananya’s card was cloned from her locker.",
+    ], 2, "“…If my card was used, then yes — it never left my pocket. I only wanted to hold it once.”"),
+  legacy("The Disappearing Scientist", "Dr. Kavya disappeared from a research lab. A forged evacuation message lured her into a locked test chamber.",
     [["Laboratory", "lab"], ["Test chamber controls", "security"]],
-    [[["Terminal", "document", "The evacuation message was sent from technician Ren’s logged-in terminal."], ["Lab door", "document", "The door log shows Vale followed Ren’s card into chamber B — while Ren claims he was fixing a sensor elsewhere.", { contradicts: true }], ["Desk drawer", "document", "Ren’s notebook says “delay the test until my patent is filed.”", { hidden: true }]],
-     [["Control panel", "photo", "The chamber was locked remotely with Ren’s maintenance code."], ["Security camera", "cctv", "Professor Ivo was in a live conference during the incident.", { clears: 1 }], ["Intercom", "interview", "Vale says Ren told her there was a dangerous gas leak. There was no leak."]]],
-    [["Ren", "Technician", "technician", "“I was fixing a sensor. Anyone could use my terminal.”"], ["Ivo", "Professor", "professor", "“My conference recording confirms where I was.”"], ["Nia", "Courier", "courier", "“I delivered a package at the gate and never went inside.”"], ["Sol", "Intern", "assistant", "“I heard the evacuation announcement but my card cannot open chamber B.”"]],
-    0, ["Ren forged the alert and locked Vale away to delay her test.", "Ivo abandoned the conference to hide Vale.", "The courier stole a laboratory key."], 0, "“The door log… I only needed a few more days for the patent. She was never in danger.”"),
+    [[["Terminal", "document", "The evacuation message was sent from technician Vikram’s logged-in terminal."], ["Lab door", "document", "The door log shows Dr. Kavya followed Vikram’s card into chamber B — while Vikram claims he was fixing a sensor elsewhere.", { contradicts: true }], ["Desk drawer", "document", "Vikram’s notebook says “delay the test until my patent is filed.”", { hidden: true }]],
+     [["Control panel", "photo", "The chamber was locked remotely with Vikram’s maintenance code."], ["Security camera", "cctv", "Professor Raghav was in a live conference during the incident.", { clears: 1 }], ["Intercom", "interview", "Dr. Kavya says Vikram told her there was a dangerous gas leak. There was no leak."]]],
+    [["Vikram", "Technician", "technician", "“I was fixing a sensor. Anyone could use my terminal.”"], ["Raghav", "Professor", "professor", "“My conference recording confirms where I was.”"], ["Divya", "Courier", "courier", "“I delivered a package at the gate and never went inside.”"], ["Nikhil", "Intern", "assistant", "“I heard the evacuation announcement but my card cannot open chamber B.”"]],
+    0, [
+      "Raghav abandoned his live conference to lure Dr. Kavya into chamber B.",
+      "Vikram forged the gas-leak alert and locked Dr. Kavya in chamber B to delay her test.",
+      "Divya stole a laboratory key at the gate and triggered the evacuation alert remotely.",
+      "Vikram triggered the chamber lock by accident while repairing a faulty sensor nearby.",
+      "Nikhil used Vikram’s unlocked terminal to lock Dr. Kavya inside after the announcement.",
+    ], 1, "“The door log… I only needed a few more days for the patent. She was never in danger.”"),
   legacy("The Secret Room", "An antique archive was opened overnight. The building’s hidden room contains the missing ledger.",
     [["Archive", "archive"], ["Hidden room passage", "corridor"]],
-    [[["Cabinet lock", "photo", "No forced entry. Only archivist Tess holds the duplicate brass key."], ["Visitor ledger", "document", "Tess signed out at 7 PM but her key card re-entered at 11 PM.", { contradicts: true, time: 1380 }], ["Bookcase", "photo", "Fresh graphite marks match Tess’s restoration pencil.", { hidden: true }]],
-     [["Old chest", "photo", "The missing ledger lies beneath a restoration cloth labeled TESS."], ["Wall clock", "photo", "The clock stopped at 11:12, when Tess’s entry was logged.", { time: 1392 }], ["Window", "photo", "The window was sealed from inside; nobody entered through it.", { neutral: true }]]],
-    [["Tess", "Archivist", "archivist", "“I went home at seven and stayed there.”"], ["Ben", "Caretaker", "caretaker", "“I checked the building exterior at midnight.”"], ["Omar", "Collector", "promoter", "“I visited in the afternoon, escorted at all times.”"], ["Ada", "Historian", "professor", "“I only received digital scans.”"], ["Pia", "Photographer", "courier", "“I left before six.”"]],
-    0, ["The sealed window proves an outside intruder.", "Tess returned with her key and concealed the ledger in her restoration cloth.", "Ben stole the ledger during the exterior check."], 1, "“Eleven o’clock? …The ledger was going to be sold. I was protecting it.”"),
+    [[["Cabinet lock", "photo", "No forced entry. Only archivist Meera holds the duplicate brass key."], ["Visitor ledger", "document", "Meera signed out at 7 PM but her key card re-entered at 11 PM.", { contradicts: true, time: 1380 }], ["Bookcase", "photo", "Fresh graphite marks match Meera’s restoration pencil.", { hidden: true }]],
+     [["Old chest", "photo", "The missing ledger lies beneath a restoration cloth labeled MEERA."], ["Wall clock", "photo", "The clock stopped at 11:12, when Meera’s entry was logged.", { time: 1392 }], ["Window", "photo", "The window was sealed from inside; nobody entered through it.", { neutral: true }]]],
+    [["Meera", "Archivist", "archivist", "“I went home at seven and stayed there.”"], ["Arjun", "Caretaker", "caretaker", "“I checked the building exterior at midnight.”"], ["Kabir", "Collector", "promoter", "“I visited in the afternoon, escorted at all times.”"], ["Nandini", "Historian", "professor", "“I only received digital scans.”"], ["Tanvi", "Photographer", "courier", "“I left before six.”"]],
+    0, [
+      "The sealed window proves an outside intruder forced open the archive cabinet.",
+      "Arjun removed the ledger during his midnight exterior check and blamed Meera’s cloth.",
+      "Meera returned at 11 PM only to inspect the stopped clock, leaving the ledger untouched.",
+      "Meera returned at 11 PM with her duplicate key and hid the ledger beneath her restoration cloth.",
+      "Kabir quietly took the ledger during his afternoon visit before Meera signed out at 7 PM.",
+    ], 3, "“Eleven o’clock? …The ledger was going to be sold. I was protecting it.”"),
   legacy("The Stolen Prototype", "A robot prototype vanished during a power outage. The shipping manifest contains one unauthorized departure.",
     [["Workshop", "workshop"], ["Loading bay", "loading"]],
-    [[["Power panel", "photo", "Technician Kai cut power using a service key registered to him."], ["Workbench", "photo", "Kai’s grease-stained gloves left prints on the prototype handle."], ["Toolbox", "photo", "A prototype serial label is hidden under Kai’s wrench.", { hidden: true }]],
-     [["Manifest", "document", "Kai added a shipment of “scrap” weighing exactly as much as the prototype.", { contradicts: true }], ["Gate camera", "cctv", "Driver Bo was loading a different truck under supervision.", { clears: 1 }], ["Crate", "photo", "The prototype is inside a crate signed by Kai."]]],
-    [["Kai", "Technician", "technician", "“I only shipped scrap after the outage.”"], ["Bo", "Driver", "driver", "“The gate camera shows every crate I loaded.”"], ["Eli", "Engineer", "professor", "“My workstation battery stayed on.”"], ["Mae", "Designer", "assistant", "“I was presenting remotely.”"], ["Al", "Inspector", "inspector", "“I arrived after power returned.”"]],
-    0, ["Kai hid the prototype in a falsely labeled scrap shipment.", "The driver took the robot because he had a truck.", "The engineer erased all blueprints."], 0, "“Scrap doesn’t weigh that much, does it. A buyer was waiting at the port.”"),
+    [[["Power panel", "photo", "Technician Siddharth cut power using a service key registered to him."], ["Workbench", "photo", "Siddharth’s grease-stained gloves left prints on the prototype handle."], ["Toolbox", "photo", "A prototype serial label is hidden under Siddharth’s wrench.", { hidden: true }]],
+     [["Manifest", "document", "Siddharth added a shipment of “scrap” weighing exactly as much as the prototype.", { contradicts: true }], ["Gate camera", "cctv", "Driver Deepak was loading a different truck under supervision.", { clears: 1 }], ["Crate", "photo", "The prototype is inside a crate signed by Siddharth."]]],
+    [["Siddharth", "Technician", "technician", "“I only shipped scrap after the outage.”"], ["Deepak", "Driver", "driver", "“The gate camera shows every crate I loaded.”"], ["Pranav", "Engineer", "professor", "“My workstation battery stayed on.”"], ["Sneha", "Designer", "assistant", "“I was presenting remotely.”"], ["Rajesh", "Inspector", "inspector", "“I arrived after power returned.”"]],
+    0, [
+      "Siddharth cut the power and hid the prototype in a falsely labeled scrap shipment.",
+      "Deepak drove the prototype away because his truck was loaded during the power outage.",
+      "Pranav erased the blueprints while his workstation stayed on battery power.",
+      "Siddharth mistook the prototype crate for ordinary scrap and shipped it by mistake.",
+      "Rajesh arrived after power returned and mislabeled the crate during the inspection.",
+    ], 0, "“Scrap doesn’t weigh that much, does it. A buyer was waiting at the port.”"),
   legacy("The Midnight Message", "A forged midnight message canceled a concert and redirected ticket money. Trace the sender.",
     [["Office", "theatre"], ["Security desk", "security"]],
-    [[["Mail terminal", "document", "The forged message was sent from promoter Lio’s machine."], ["Receipt folder", "document", "Redirected refunds lead to Lio’s private account.", { contradicts: true }], ["Waste basket", "document", "A draft cancellation signed by Lio is torn in the basket.", { hidden: true }]],
-     [["Stage microphone", "interview", "Singer Ria was rehearsing live while the message was sent.", { clears: 0, witness: 0 }], ["Lighting log", "document", "Technician Dev’s console has no email access.", { clears: 2 }], ["Night register", "document", "Only Lio stayed in the office after midnight."]]],
-    [["Ria", "Singer", "singer", "“There is a full rehearsal recording.”"], ["Lio", "Promoter", "promoter", "“It must have been a technical error.”"], ["Dev", "Technician", "technician", "“My console controls lights only.”"], ["Meg", "Usher", "cleaner", "“I went home at ten.”"], ["Noa", "Designer", "assistant", "“I worked from home.”"]],
-    1, ["Ria canceled her rehearsal.", "Lio forged the cancellation to redirect refunds to his account.", "The usher sent the message from the stage."], 1, "“A technical error doesn’t pick a bank account. The hall was losing money — I took what I was owed.”"),
+    [[["Mail terminal", "document", "The forged message was sent from promoter Karan’s machine."], ["Receipt folder", "document", "Redirected refunds lead to Karan’s private account.", { contradicts: true }], ["Waste basket", "document", "A draft cancellation signed by Karan is torn in the basket.", { hidden: true }]],
+     [["Stage microphone", "interview", "Singer Aarohi was rehearsing live while the message was sent.", { clears: 0, witness: 0 }], ["Lighting log", "document", "Technician Dev’s console has no email access.", { clears: 2 }], ["Night register", "document", "Only Karan stayed in the office after midnight."]]],
+    [["Aarohi", "Singer", "singer", "“There is a full rehearsal recording.”"], ["Karan", "Promoter", "promoter", "“It must have been a technical error.”"], ["Dev", "Technician", "technician", "“My console controls lights only.”"], ["Shreya", "Usher", "cleaner", "“I went home at ten.”"], ["Aditi", "Designer", "assistant", "“I worked from home.”"]],
+    1, [
+      "Aarohi canceled her own rehearsal to redirect concert ticket refunds.",
+      "Dev sent the forged email directly from the stage lighting console after midnight.",
+      "Shreya returned after ten to send the fake cancellation from the office terminal.",
+      "Karan’s office computer suffered a technical glitch that randomly routed refunds to his account.",
+      "Karan stayed after midnight and forged the cancellation to redirect refunds to his private account.",
+    ], 4, "“A technical error doesn’t pick a bank account. The hall was losing money — I took what I was owed.”"),
   legacy("The Missing Museum Painting", "The gallery’s moonlit landscape disappeared during a restoration evening. A replacement canvas hides a deliberate switch.",
     [["Gallery", "gallery"], ["Restoration studio", "workshop"]],
-    [[["Empty frame", "photo", "The frame was opened with curator Una’s numbered conservation key."], ["Camera record", "cctv", "Una entered carrying two canvas cases and left carrying one.", { contradicts: true }], ["Paint fleck", "photo", "A fresh gold fleck matches Una’s restoration apron.", { hidden: true }]],
-     [["Work order", "document", "No removal was authorized. Una wrote a false transport order."], ["Canvas case", "photo", "The original painting is inside a case labeled with Una’s initials."], ["Visitor log", "document", "The other staff were attending a recorded training session.", { clears: 1 }]]],
-    [["Una", "Curator", "archivist", "“I moved only an empty frame.”"], ["Vic", "Guide", "courier", "“The training video shows me throughout the evening.”"], ["Wen", "Artist", "singer", "“I delivered fresh paint before the gallery closed.”"], ["Zed", "Guard", "guard", "“I stayed at the entrance for the training.”"], ["Bea", "Registrar", "inspector", "“No transport was approved.”"]],
-    0, ["The artist took the painting with the paint delivery.", "Una forged a work order and concealed the original in her labeled case.", "The guard opened an unlocked window."], 1, "“Two cases in, one out. I couldn’t watch it be sold to a private vault.”"),
+    [[["Empty frame", "photo", "The frame was opened with curator Lakshmi’s numbered conservation key."], ["Camera record", "cctv", "Lakshmi entered carrying two canvas cases and left carrying one.", { contradicts: true }], ["Paint fleck", "photo", "A fresh gold fleck matches Lakshmi’s restoration apron.", { hidden: true }]],
+     [["Work order", "document", "No removal was authorized. Lakshmi wrote a false transport order."], ["Canvas case", "photo", "The original painting is inside a case labeled with Lakshmi’s initials."], ["Visitor log", "document", "The other staff were attending a recorded training session.", { clears: 1 }]]],
+    [["Lakshmi", "Curator", "archivist", "“I moved only an empty frame.”"], ["Varun", "Guide", "courier", "“The training video shows me throughout the evening.”"], ["Ritu", "Artist", "singer", "“I delivered fresh paint before the gallery closed.”"], ["Manoj", "Guard", "guard", "“I stayed at the entrance for the training.”"], ["Pooja", "Registrar", "inspector", "“No transport was approved.”"]],
+    0, [
+      "Ritu hid the original painting inside her paint delivery crate before the gallery closed.",
+      "Manoj left the front entrance unlocked during the training session so an intruder could take it.",
+      "Lakshmi forged a transport order and concealed the original inside her initialed canvas case.",
+      "Lakshmi carried only an empty frame out after the original painting was misplaced in storage.",
+      "Varun skipped the recorded training video to swap the canvas inside the restoration studio.",
+    ], 2, "“Two cases in, one out. I couldn’t watch it be sold to a private vault.”"),
   legacy("The Abandoned Laboratory", "An old laboratory’s sealed research vault was opened. Someone used a forged inspection to remove its last data drive.",
     [["Research vault", "vault"], ["Inspection bay", "loading"]],
-    [[["Access terminal", "document", "The vault opened with inspector Dara’s active biometric record."], ["Dust trail", "photo", "The trail leads to Dara’s inspection vehicle, not the public exit."], ["Hidden receipt", "document", "Dara signed a private offer to sell the archived research.", { hidden: true }]],
-     [["Permit", "document", "The inspection permit was fabricated on Dara’s issued laptop."], ["Vehicle compartment", "photo", "The missing drive is stored beneath Dara’s inspection tools."], ["Arrival camera", "cctv", "Every other visitor arrived after the vault had already opened — and Dara was already inside.", { contradicts: true }]]],
-    [["Cai", "Historian", "professor", "“I arrived at noon.”"], ["Dara", "Inspector", "inspector", "“The vault was empty when I arrived.”"], ["Fay", "Engineer", "technician", "“My old access was revoked years ago.”"], ["Gus", "Archivist", "archivist", "“I catalog only public records.”"], ["Hal", "Driver", "driver", "“I waited outside the gate.”"]],
-    1, ["The historian opened the vault before arriving.", "Dara forged an inspection to steal and sell the data drive.", "The engineer used a revoked card."], 1, "“Empty when I arrived… because I emptied it. The research was rotting here.”"),
+    [[["Access terminal", "document", "The vault opened with inspector Nisha’s active biometric record."], ["Dust trail", "photo", "The trail leads to Nisha’s inspection vehicle, not the public exit."], ["Hidden receipt", "document", "Nisha signed a private offer to sell the archived research.", { hidden: true }]],
+     [["Permit", "document", "The inspection permit was fabricated on Nisha’s issued laptop."], ["Vehicle compartment", "photo", "The missing drive is stored beneath Nisha’s inspection tools."], ["Arrival camera", "cctv", "Every other visitor arrived after the vault had already opened — and Nisha was already inside.", { contradicts: true }]]],
+    [["Suresh", "Historian", "professor", "“I arrived at noon.”"], ["Nisha", "Inspector", "inspector", "“The vault was empty when I arrived.”"], ["Kiran", "Engineer", "technician", "“My old access was revoked years ago.”"], ["Mohan", "Archivist", "archivist", "“I catalog only public records.”"], ["Ravi", "Driver", "driver", "“I waited outside the gate.”"]],
+    1, [
+      "Suresh opened the sealed vault before arriving at noon on the security camera.",
+      "Kiran used her revoked access card to extract the data drive before Nisha’s inspection.",
+      "Nisha found the vault already empty and stored the tools in her vehicle to report the theft.",
+      "Nisha forged the inspection permit to steal and sell the vault’s last data drive.",
+      "Ravi drove the data drive out through the gate without Nisha ever entering the vault.",
+    ], 3, "“Empty when I arrived… because I emptied it. The research was rotting here.”"),
 ];
 
 type Role = { role: string; portrait: PortraitKey };
@@ -139,7 +183,7 @@ const CRIMES = [
   { title: "The Switched", object: ["Auction Ledger", "Blueprint Roll", "Signed Contract", "Shipping Manifest", "Research Notebook"], verb: "was swapped for a forgery inside", method: "opened", motive: "a debt that was due this week", container: "a document tube" },
   { title: "The Silenced", object: ["Alarm Controller", "Backup Drive", "Signal Recorder", "Vault Timer"], verb: "was pulled out of", method: "unlocked", motive: "an inspection they could not afford to fail", container: "a tool bag" },
 ];
-const NAMES = ["Anya", "Bram", "Cleo", "Dov", "Esme", "Finn", "Greta", "Hugo", "Ines", "Jude", "Kira", "Lars", "Mina", "Nils", "Odile", "Pavel", "Quin", "Rosa", "Stellan", "Tova", "Ulric", "Vera", "Wim", "Yara", "Zeno"];
+const NAMES = ["Aarav", "Aditi", "Ananya", "Arjun", "Bhavna", "Chirag", "Deepak", "Divya", "Gaurav", "Ishaan", "Kavya", "Kiran", "Lakshmi", "Madhav", "Meera", "Nikhil", "Nisha", "Pranav", "Priya", "Raghav", "Rohan", "Sakshi", "Siddharth", "Sneha", "Tanvi", "Tarun", "Varun", "Vidya", "Vikram", "Zoya"];
 const TRAITS = ["a green raincoat", "a red scarf", "a yellow hard hat", "a grey wool cap", "a white lab coat", "a striped umbrella", "a brown satchel"];
 const BELONGINGS = ["glove", "reading glasses", "staff lanyard", "pocket torch", "fountain pen"];
 const ALIBIS = ["on a recorded video call", "signing the delivery book at the front gate", "on camera in the staff canteen", "at the pharmacy across the street, receipt in hand", "locked out and waiting with the night bus driver"];
@@ -147,7 +191,7 @@ const ALIBIS = ["on a recorded video call", "signing the delivery book at the fr
 /**
  * Builds a mystery from a reusable structure: one culprit with access, a trace and a broken
  * alibi; every other suspect cleared by evidence; one misleading clue with its explanation.
- * complexity 1–3 sets the number of suspects and false leads.
+ * complexity 1–3 sets the number of suspects, false leads and decoy explanations.
  */
 export function generateCase(seed: number, complexity = 1): Case {
   const rng: Rng = mulberry32(seed);
@@ -188,7 +232,18 @@ export function generateCase(seed: number, complexity = 1): Case {
     ...(i === culprit ? { followUp: `“…The camera. All right, I came back. But ${crime.motive} left me no choice.”` } : {}),
   }));
   const truth = `${C} came back with a working pass, ${crime.method} the ${setting.lock} at ${clock(T - 8)} and left by ${setting.exit} — the log and the footage break the alibi.`;
-  const wrong = [`${who(framed)} dropped the ${belonging} while taking ${object}.`, `${who(witness)} invented the hurrying figure to cover their own tracks.`];
+  const wrong = [
+    `${who(framed)} dropped the ${belonging} while taking ${object}.`,
+    `${who(witness)} invented the hurrying figure to cover their own tracks.`,
+    `${C} left ${setting.place} at ${clock(T - 40)} as claimed, and someone else cloned the pass using ${trait}.`,
+  ];
+  if (level >= 2) {
+    wrong.push(`${C} unlocked the ${setting.lock} at ${clock(T + 40)} for a routine check after the incident had already happened.`);
+  }
+  if (level >= 3) {
+    const third = innocents[2] ?? witness;
+    wrong.push(`An angry memo proves ${who(third)} slipped out through ${setting.exit} carrying ${crime.container}.`);
+  }
   const explanations = shuffle(rng, [truth, ...wrong]);
   return {
     title: `${crime.title} ${object.replace("the ", "")}`,

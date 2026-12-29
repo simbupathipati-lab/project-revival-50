@@ -94,7 +94,7 @@ export function DetectiveGame({ difficulty, paused, end, sound, cue }: GameProps
     if (found.length < 3) { setMessage("Collect at least three clues before submitting your report."); return; }
     if (suspect === null || reason === null) { setMessage("Choose a suspect and an explanation."); return; }
     if (suspect !== c.culprit || reason !== c.reason) {
-      const attempts = wrong + 1; setWrong(attempts); setMessage("Your report is inconsistent with the evidence. Review your notebook."); sound(100); cue("wrong"); setFeedback("wrong");
+      const attempts = wrong + 1; setWrong(attempts); setMessage("Your report is inconsistent with the evidence. Check the motive, timing, and exact details."); sound(100); cue("wrong"); setFeedback("wrong");
       if (attempts >= limit) { ended.current = true; end({ score: Math.max(0, score - 50), won: false, perfect: false, metric: 0 }); }
       return;
     }
